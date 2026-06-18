@@ -1,0 +1,16 @@
+[Unit]
+Description=SIEM Dashboard (Uvicorn)
+After=network.target
+
+[Service]
+User=siem
+Group=siem
+WorkingDirectory=/opt/siem-dashboard
+EnvironmentFile=/etc/siem-dashboard/.env
+ExecStart=/opt/siem-dashboard/venv/bin/uvicorn main_fastapi:app --host 127.0.0.1 --port ${PORT:-5000} --workers 4
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

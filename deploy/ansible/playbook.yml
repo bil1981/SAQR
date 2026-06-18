@@ -1,0 +1,217 @@
+---
+ - name: Deploy SIEM Dashboard on Oracle Linux 8.10
+   hosts: siem
+   become: true
+   vars:
+     app_user: siem
+     app_dir: /opt/siem-dashboard
+     env_dest: /etc/siem-dashboard/.env
+     license_dest: /etc/siem-dashboard/.license
+     venv_path: "{{ app_dir }}/venv"
+     repo_url: ""        # if provided, will git clone on remote
+     repo_version: "HEAD"
+     ssl_domain: ""      # e.g. example.com - leave empty to skip HTTPS
+     ssl_email: "admin@example.com"  # email for Let's Encrypt renewal notifications
+     packages:
+       - python3
+       - python3-venv
+       - python3-pip
+       - gcc
+       - nginx
+       - git
+       - firewalld
+       - policycoreutils-python-utils
+       - postgresql
+   tasks:
+     - name: Install required packages
+       dnf:
+         name: "{{ packages }}"
+         state: present
+         update_cache: yes
+
+     - name: Ensure app user exists
+       user:
+         name: "{{ app_user }}"
+         system: yes
+         create_home: yes
+
+     - name: Create application directory
+       file:
+         path: "{{ app_dir }}"
+         state: directory
+         owner: "{{ app_user }}"
+         group: "{{ app_user }}"
+         mode: '0755'
+
+     - name: Create /etc/siem-dashboard directory
+       file:
+         path: /etc/siem-dashboard
+         state: directory
+         owner: root
+         group: "{{ app_user }}"
+         mode: '0750'
+
+     - name: Deploy repository (git clone if repo_url provided)
+       block:
+         - name: Clone repository when repo_url set
+           git:
+             repo: "{{ repo_url }}"
+             dest: "{{ app_dir }}"
+             version: "{{ repo_version }}"
+             force: yes
+           when: repo_url != ""
+
+         - name: Sync local controller directory to remote (when no repo_url)
+           synchronize:
+             src: "./"
+             dest: "{{ app_dir }}"
+             rsync_opts:
+               - "--exclude=.git"
+           delegate_to: localhost
+           when: repo_url == ""
+
+     - name: Ensure virtualenv exists
+       pip:
+         virtualenv: "{{ venv_path }}"
+         virtualenv_command: python3 -m venv
+         virtualenv_site_packages: no
+       become_user: "{{ app_user }}"
+
+     - name: Install Python requirements if present
+       pip:
+         requirements: "{{ app_dir }}/requirements.txt"
+         virtualenv: "{{ venv_path }}"
+       become_user: "{{ app_user }}"
+       when: "ansible.builtin.stat(path=app_dir + '/requirements.txt').stat.exists"
+
+     - name: Copy .env to /etc/siem-dashboard
+       copy:
+         src: "{{ playbook_dir }}/files/.env"
+         dest: "{{ env_dest }}"
+         owner: root
+         group: "{{ app_user }}"
+         mode: '0640'
+       when: ansible.builtin.stat(path=playbook_dir + '/files/.env').stat.exists
+
+     - name: Copy .license to /etc/siem-dashboard
+       copy:
+         src: "{{ playbook_dir }}/files/.license"
+         dest: "{{ license_dest }}"
+         owner: root
+         group: "{{ app_user }}"
+         mode: '0640'
+       when: ansible.builtin.stat(path=playbook_dir + '/files/.license').stat.exists
+
+     - name: Copy systemd unit
+       copy:
+         src: "{{ app_dir }}/deploy/siem-dashboard.service"
+         dest: /etc/systemd/system/siem-dashboard.service
+         owner: root
+         mode: '0644'
+       notify: reload systemd
+
+     - name: Copy nginx config
+       copy:
+         src: "{{ app_dir }}/deploy/nginx_siem.conf"
+         dest: /etc/nginx/conf.d/siem-dashboard.conf
+         owner: root
+         mode: '0644'
+       notify: reload nginx
+
+     - name: Enable and start services
+       systemd:
+         name: "{{ item }}"
+         enabled: yes
+         state: started
+       loop:
+         - siem-dashboard.service
+         - nginx
+
+     - name: Set SELinux boolean for nginx network connect
+       seboolean:
+         name: httpd_can_network_connect
+         state: yes
+         persistent: yes
+
+     - name: Open firewall for http/https
+       firewalld:
+         service: '{{ item }}'
+         permanent: yes
+         state: enabled
+       loop:
+         - http
+         - https
+    - name: Install certbot and certbot-nginx
+      dnf:
+        name:
+          - certbot
+          - python3-certbot-nginx
+        state: present
+
+    - name: Request HTTPS certificate (if domain provided)
+      block:
+        - name: Obtain and install Let's Encrypt certificate
+          command: "certbot --nginx -d {{ ssl_domain }} --non-interactive --agree-tos -m {{ ssl_email }}"
+          environment:
+            CERTBOT_AGREE_TOS: "1"
+          when: ssl_domain is defined and ssl_domain != ""
+      rescue:
+        - name: Certificate request failed (may already exist or domain not resolvable)
+          debug:
+            msg: "certbot setup skipped or failed. Configure manually or ensure DNS is correct."
+
+    - name: Enable certbot renewal timer
+      systemd:
+        name: certbot-renew.timer
+        enabled: yes
+        state: started
+
+    - name: Wait for app to become ready
+      pause:
+        seconds: 3
+
+    - name: Health check - uvicorn app on 127.0.0.1:5000
+      uri:
+        url: "http://127.0.0.1:5000/health"
+        method: GET
+        status_code: 200
+      register: health_result
+      until: health_result.status == 200
+      retries: 5
+      delay: 2
+
+    - name: Smoke test - dashboard home page
+      uri:
+        url: "http://127.0.0.1:5000/"
+        method: GET
+        status_code: 200
+      register: home_result
+
+    - name: Smoke test - search page
+      uri:
+        url: "http://127.0.0.1:5000/search/"
+        method: GET
+        status_code: 200
+      register: search_result
+
+    - name: Display deployment success message
+      debug:
+        msg: |
+          ✅ SIEM Dashboard deployed successfully!
+          Health check: {{ health_result.status }} OK
+          Home page: {{ home_result.status }} OK
+          Search page: {{ search_result.status }} OK
+
+          Next steps:
+          - Configure your domain and DNS if not done.
+          - If you provided ssl_domain, HTTPS should be active at https://{{ ssl_domain }}
+          - Otherwise, access via http://{{ ansible_host }}
+          - Monitor logs: journalctl -u siem-dashboard -f
+   handlers:
+     - name: reload systemd
+       command: systemctl daemon-reload
+
+     - name: reload nginx
+       service:
+         name: nginx
+         state: restarted

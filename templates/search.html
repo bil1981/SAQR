@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Dashboard - Search</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .nav-tabs {
+            border-bottom: 2px solid #dee2e6;
+        }
+        .nav-link {
+            color: #495057;
+            border: none;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            color: #0d6efd;
+            border-bottom-color: #0d6efd;
+        }
+        .nav-link.active {
+            color: #0d6efd;
+            border-bottom-color: #0d6efd;
+            background-color: transparent;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .form-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .field-group {
+            margin-bottom: 15px;
+        }
+        .sql-editor {
+            font-family: 'Courier New', monospace;
+            background-color: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 150px;
+            border: 1px solid #495057;
+        }
+        .sidebar-card {
+            position: sticky;
+            top: 100px;
+        }
+        @media (max-width: 991.98px) {
+            .sidebar-card {
+                position: static;
+                top: auto;
+            }
+        }
+        .results-section {
+            margin-top: 30px;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        .table-responsive {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .table-clickable td {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .table-clickable td:hover {
+            background-color: rgba(13, 110, 253, 0.08);
+        }
+        .severity-critical { color: #dc3545; font-weight: bold; }
+        .severity-high { color: #fd7e14; font-weight: bold; }
+        .severity-medium { color: #ffc107; font-weight: bold; }
+        .severity-low { color: #28a745; font-weight: bold; }
+        .severity-info { color: #17a2b8; font-weight: bold; }
+        .btn-custom {
+            padding: 10px 20px;
+            font-weight: 500;
+        }
+        .filter-badge {
+            display: inline-block;
+            background-color: #0d6efd;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            margin: 5px 5px 5px 0;
+            font-size: 12px;
+        }
+        .filter-badge .remove {
+            cursor: pointer;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt me-2"></i>
+                SIEM Dashboard
+            </a>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="/" role="tab">
+                    <i class="fas fa-chart-pie me-2"></i>Dashboard
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="search-tab" data-bs-toggle="tab" data-bs-target="#search-content" type="button" role="tab">
+                    <i class="fas fa-search me-2"></i>Search & Time Selection
+                </button>
+            </li>
+        </ul>
+
+        <!-- Search Tab Content -->
+        <div id="search-content" class="tab-pane fade show active" role="tabpanel">
+            <div class="row">
+                <!-- Left sidebar: Section 1: Global Search with 20 Fields -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card sidebar-card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-filter me-2"></i>
+                                Section 1: Global Search Assistant (20 Fields)
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="searchForm" class="form-section">
+                                <div class="row" id="fieldsContainer">
+                                    <!-- Fields will be dynamically inserted here -->
+                                </div>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-primary btn-custom" onclick="executeSearch()">
+                                        <i class="fas fa-search me-2"></i>Execute Search
+                                    </button>
+                                    <button type="reset" class="btn btn-secondary btn-custom">
+                                        <i class="fas fa-redo me-2"></i>Clear Filters
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Active Filters Display -->
+                            <div id="activeFilters" class="mt-3">
+                                <!-- Active filters badges will appear here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right main content: Section 2 and Results -->
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-database me-2"></i>
+                                Section 2: Custom SQL WHERE Clause Builder
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="sqlWhereClause" class="form-label fw-bold">Custom WHERE Clause:</label>
+                                <textarea id="sqlWhereClause" class="form-control sql-editor" placeholder="Example: severity IN ('Critical', 'High') AND timestamp >= '2024-01-15'" rows="5"></textarea>
+                                <small class="form-text text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Enter custom SQL WHERE conditions. This will be combined with the filters above.
+                                </small>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-success btn-custom" onclick="executeSearchWithSQL()">
+                                    <i class="fas fa-play me-2"></i>Execute with SQL
+                                </button>
+                                <button type="button" class="btn btn-warning btn-custom" onclick="clearSQL()">
+                                    <i class="fas fa-trash me-2"></i>Clear SQL
+                                </button>
+                            </div>
+
+                            <!-- SQL Preview -->
+                            <div class="mt-3 p-3 bg-light rounded">
+                                <strong>SQL Preview:</strong>
+                                <code id="sqlPreview">SELECT * FROM events WHERE 1=1</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+            <div class="results-section">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Results: Count by Event Type & Detailed Rows
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Count by Type Chart -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Count by Event Type</h6>
+                                <div class="chart-container">
+                                    <canvas id="countByTypeChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Summary Statistics -->
+                            <div class="col-md-6">
+                                <h6>Summary Statistics</h6>
+                                <div class="list-group">
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>Total Events Found:</span>
+                                            <strong id="totalEvents">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>Event Types:</span>
+                                            <strong id="eventTypesCount">0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>Highest Severity:</span>
+                                            <strong id="highestSeverity">-</strong>
+                                        </div>
+                                    </div>
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>Time Range:</span>
+                                            <strong id="timeRange">-</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Detailed Results Table -->
+                        <h6>Detailed Event Rows - LIMIT 1000</h6>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Source IP</th>
+                                        <th>Destination IP</th>
+                                        <th>Event Type</th>
+                                        <th>Severity</th>
+                                        <th>Source</th>
+                                        <th>Hostname</th>
+                                        <th>Username</th>
+                                        <th>Action</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsTableBody">
+                                    <tr>
+                                        <td colspan="10" class="text-center text-muted py-4">
+                                            <i class="fas fa-search me-2"></i>Execute a search to see results
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Export Results -->
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-download me-1"></i>Export CSV
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-print me-1"></i>Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let chart = null;
+        let currentResults = null;
+
+        // Initialize search fields on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSearchFields();
+            loadSampleResults();
+        });
+
+        // Load and render search fields
+        function loadSearchFields() {
+            fetch('/search/api/fields')
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('fieldsContainer');
+                    const fields = data.fields;
+
+                    fields.forEach(field => {
+                        const colDiv = document.createElement('div');
+                        colDiv.className = 'col-md-6 col-lg-4 mb-3';
+
+                        let fieldHTML = `
+                            <div class="field-group">
+                                <label for="${field.id}" class="form-label fw-bold">${field.name}</label>
+                        `;
+
+                        if (field.type === 'select') {
+                            fieldHTML += `
+                                <select class="form-select search-filter" id="${field.id}" data-field="${field.id}">
+                                    <option value="">-- Select --</option>
+                            `;
+                            field.values.forEach(value => {
+                                fieldHTML += `<option value="${value}">${value}</option>`;
+                            });
+                            fieldHTML += `</select>`;
+                        } else if (field.type === 'datetime') {
+                            fieldHTML += `
+                                <input type="datetime-local" class="form-control search-filter" id="${field.id}" data-field="${field.id}">
+                            `;
+                        } else if (field.type === 'number') {
+                            fieldHTML += `
+                                <input type="number" class="form-control search-filter" id="${field.id}" placeholder="${field.placeholder}" data-field="${field.id}">
+                            `;
+                        } else {
+                            fieldHTML += `
+                                <input type="text" class="form-control search-filter" id="${field.id}" placeholder="${field.placeholder}" data-field="${field.id}">
+                            `;
+                        }
+
+                        fieldHTML += `</div>`;
+                        colDiv.innerHTML = fieldHTML;
+                        container.appendChild(colDiv);
+                    });
+
+                    // Add event listeners to filters
+                    document.querySelectorAll('.search-filter').forEach(element => {
+                        element.addEventListener('change', updateActiveFilters);
+                    });
+                })
+                .catch(error => console.error('Error loading fields:', error));
+        }
+
+        // Update active filters display
+        function updateActiveFilters() {
+            const filterContainer = document.getElementById('activeFilters');
+            filterContainer.innerHTML = '';
+
+            const filters = getActiveFilters();
+            if (Object.keys(filters).length === 0) {
+                filterContainer.innerHTML = '<small class="text-muted">No filters applied</small>';
+                return;
+            }
+
+            const badge = document.createElement('div');
+            badge.className = 'mt-2';
+
+            Object.entries(filters).forEach(([key, value]) => {
+                if (value) {
+                    const span = document.createElement('span');
+                    span.className = 'filter-badge';
+                    span.innerHTML = `${key}: ${value} <span class="remove" onclick="clearFilter('${key}')">×</span>`;
+                    badge.appendChild(span);
+                }
+            });
+
+            filterContainer.appendChild(badge);
+        }
+
+        // Get active filters
+        function getActiveFilters() {
+            const filters = {};
+            document.querySelectorAll('.search-filter').forEach(element => {
+                if (element.value) {
+                    const fieldId = element.getAttribute('data-field');
+                    filters[fieldId] = element.value;
+                }
+            });
+            return filters;
+        }
+
+        // Clear individual filter
+        function clearFilter(fieldId) {
+            const element = document.getElementById(fieldId);
+            if (element) {
+                element.value = '';
+                updateActiveFilters();
+            }
+        }
+
+        // Execute search
+        function executeSearch() {
+            const filters = getActiveFilters();
+            const whereClause = document.getElementById('sqlWhereClause').value || null;
+
+            const payload = {
+                filters: filters,
+                where_clause: whereClause
+            };
+
+            fetch('/search/api/search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    currentResults = data;
+                    displayResults(data);
+                })
+                .catch(error => console.error('Error executing search:', error));
+        }
+
+        // Execute search with custom SQL
+        function executeSearchWithSQL() {
+            const whereClause = document.getElementById('sqlWhereClause').value;
+            if (!whereClause) {
+                alert('Please enter a SQL WHERE clause');
+                return;
+            }
+
+            updateSQLPreview();
+            executeSearch();
+        }
+
+        // Update SQL preview
+        function updateSQLPreview() {
+            const whereClause = document.getElementById('sqlWhereClause').value;
+            const preview = document.getElementById('sqlPreview');
+            if (whereClause) {
+                preview.textContent = `SELECT * FROM events WHERE ${whereClause}`;
+            } else {
+                preview.textContent = 'SELECT * FROM events WHERE 1=1';
+            }
+        }
+
+        // Clear SQL
+        function clearSQL() {
+            document.getElementById('sqlWhereClause').value = '';
+            updateSQLPreview();
+        }
+
+        // Add SQL clause from table cell click
+        function addSqlCondition(field, value) {
+            if (!field || !value || value === 'N/A' || value === 'Unknown') {
+                return;
+            }
+
+            const sqlFieldMap = {
+                timestamp: "COALESCE(eventtime, starttime::timestamp)",
+                source_ip: 'src',
+                destination_ip: 'dst',
+                event_type: "COALESCE(name, deviceeventclassid, 'Unknown')",
+                severity: 'severity',
+                source: "COALESCE(deviceproduct, devicevendor, 'Unknown')",
+                hostname: 'devicehostname',
+                username: 'loginid',
+                action: 'act'
+            };
+            const sqlField = sqlFieldMap[field];
+            if (!sqlField) {
+                return;
+            }
+
+            const formattedValue = isNaN(value) ? `'${value.replace(/'/g, "''")}'` : value;
+            const clause = `${sqlField} = ${formattedValue}`;
+            const textarea = document.getElementById('sqlWhereClause');
+            if (!textarea) {
+                return;
+            }
+
+            const current = textarea.value.trim();
+            textarea.value = current ? `${current} AND ${clause}` : clause;
+            updateSQLPreview();
+        }
+
+        // Display results
+        function displayResults(data) {
+            // Update chart
+            updateCountByTypeChart(data.count_by_type);
+
+            // Update table
+            updateResultsTable(data.detailed_rows);
+
+            // Update statistics
+            updateStatistics(data);
+        }
+
+        // Update count by type chart
+        function updateCountByTypeChart(countData) {
+            const ctx = document.getElementById('countByTypeChart');
+            if (!ctx) return;
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            const labels = Object.keys(countData);
+            const values = Object.values(countData);
+            const colors = [
+                '#007bff', '#28a745', '#ffc107', '#dc3545',
+                '#17a2b8', '#fd7e14', '#6c757d', '#343a40'
+            ];
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Count',
+                        data: values,
+                        backgroundColor: colors.slice(0, labels.length)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update results table
+        function updateResultsTable(rows) {
+            const tbody = document.getElementById('resultsTableBody');
+            tbody.innerHTML = '';
+
+            if (!rows || rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">No results found</td></tr>';
+                return;
+            }
+
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                const severityClass = `severity-${row.severity.toLowerCase()}`;
+                tr.innerHTML = `
+                    <td data-field="timestamp">${row.timestamp}</td>
+                    <td data-field="source_ip">${row.source_ip}</td>
+                    <td data-field="destination_ip">${row.destination_ip}</td>
+                    <td data-field="event_type">${row.event_type}</td>
+                    <td data-field="severity"><span class="${severityClass}">${row.severity}</span></td>
+                    <td data-field="source">${row.source}</td>
+                    <td data-field="hostname">${row.hostname}</td>
+                    <td data-field="username">${row.username}</td>
+                    <td data-field="action">${row.action}</td>
+                    <td data-field="status">${row.status}</td>
+                `;
+                tr.classList.add('table-clickable');
+                tbody.appendChild(tr);
+
+                tr.querySelectorAll('td').forEach(cell => {
+                    const field = cell.getAttribute('data-field');
+                    cell.addEventListener('click', () => {
+                        addSqlCondition(field, cell.textContent.trim());
+                    });
+                });
+            });
+        }
+
+        // Update statistics
+        function updateStatistics(data) {
+            const totalEvents = data.detailed_rows ? data.detailed_rows.length : 0;
+            const eventTypesCount = Object.keys(data.count_by_type).length;
+
+            document.getElementById('totalEvents').textContent = totalEvents;
+            document.getElementById('eventTypesCount').textContent = eventTypesCount;
+
+            // Find highest severity
+            const severityOrder = ['Critical', 'High', 'Medium', 'Low', 'Info'];
+            let highestSeverity = '-';
+            for (const severity of severityOrder) {
+                if (data.detailed_rows && data.detailed_rows.some(row => row.severity === severity)) {
+                    highestSeverity = severity;
+                    break;
+                }
+            }
+            document.getElementById('highestSeverity').textContent = highestSeverity;
+
+            // Time range
+            if (data.detailed_rows && data.detailed_rows.length > 0) {
+                const timestamps = data.detailed_rows.map(row => row.timestamp).sort();
+                document.getElementById('timeRange').textContent = `${timestamps[0]} to ${timestamps[timestamps.length - 1]}`;
+            }
+        }
+
+        // Load sample results on page load
+        function loadSampleResults() {
+            fetch('/search/api/sample-results')
+                .then(response => response.json())
+                .then(data => {
+                    currentResults = data;
+                    displayResults(data);
+                })
+                .catch(error => console.error('Error loading sample results:', error));
+        }
+
+        // Monitor WHERE clause changes for preview
+        document.addEventListener('DOMContentLoaded', function() {
+            const whereInput = document.getElementById('sqlWhereClause');
+            if (whereInput) {
+                whereInput.addEventListener('input', updateSQLPreview);
+            }
+        });
+    </script>
+</body>
+</html>
