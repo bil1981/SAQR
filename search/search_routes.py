@@ -14,8 +14,15 @@ search_bp = Blueprint('search', __name__, url_prefix='/search')
 def search_page():
     """Page de recherche avancée avec 20 champs et éditeur SQL"""
     fields = get_search_fields()
-    
+
     return render_template('search.html', fields=fields)
+
+@search_bp.route('/temporaire')
+def search_page_temporaire():
+    """Page de recherche avancée (copie temporaire)"""
+    fields = get_search_fields()
+
+    return render_template('search_temporaire.html', fields=fields)
 
 @search_bp.route('/api/fields')
 def get_fields():
@@ -52,3 +59,19 @@ def sample_results():
     from search.search_data import get_sample_search_results
     results = get_sample_search_results()
     return jsonify(results)
+
+@search_bp.route('/api/column-values')
+def column_values():
+    """API endpoint pour récupérer jusqu'à 3 exemples de valeurs pour une colonne"""
+    from search.search_data import get_column_sample_values
+    column = request.args.get('column', '')
+    values = get_column_sample_values(column)
+    return jsonify({'column': column, 'values': values})
+
+@search_bp.route('/api/fields-by-product')
+def fields_by_product():
+    """API endpoint pour récupérer, pour chaque deviceproduct, la liste de ses
+    colonnes existantes (siem.fields_all)"""
+    from search.search_data import get_fields_by_deviceproduct
+    fields_by_product = get_fields_by_deviceproduct()
+    return jsonify({'fields_by_product': fields_by_product})

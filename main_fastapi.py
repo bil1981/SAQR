@@ -7,8 +7,12 @@ from fastapi.templating import Jinja2Templates
 
 from api import router as api_router
 from api.db import get_database_settings
+from api.dependencies import get_unit_of_work
 from api.license import license_manager, require_valid_license
+from data.database import get_db_connection
 from data.sample_data import get_dashboard_data
+from data.unit_of_work import UnitOfWork
+from routes.dashboard import _parse_filters_from_request
 import json
 from collections import Counter
 
@@ -26,9 +30,16 @@ app.include_router(api_router)
 templates = Jinja2Templates(directory=BASE_DIR / 'templates')
 
 
+@app.on_event('shutdown')
+def shutdown_db_pool():
+    """Ferme le pool de connexions PostgreSQL à l'arrêt de l'application."""
+    get_db_connection().close_pool()
+
+
 @app.get('/', response_class=HTMLResponse, dependencies=[Depends(require_valid_license)])
-def homepage(request: Request):
-    data = get_dashboard_data()
+def homepage(request: Request, uow: UnitOfWork = Depends(get_unit_of_work)):
+    filters, form_values = _parse_filters_from_request(request.query_params)
+    data = get_dashboard_data(filters, db=uow)
     license_info = license_manager.get_license_info() or {
         'is_valid': False,
         'status': 'Aucune licence trouvée',
@@ -69,11 +80,10 @@ def homepage(request: Request):
     rendered = templates.env.get_template('index.html').render(
         request=request,
         data=data,
+        filters=form_values,
         events_per_source_raw=json.dumps(safe_events_per_source),
         events_per_source_labels=json.dumps(list(source_counts.keys())),
         events_per_source_values=json.dumps(list(source_counts.values())),
-        events_per_type_labels=json.dumps(list(data['events_per_type'].keys())),
-        events_per_type_values=json.dumps(list(data['events_per_type'].values())),
         events_per_severity_labels=json.dumps(list(data['events_per_severity'].keys())),
         events_per_severity_values=json.dumps(list(data['events_per_severity'].values())),
         license_info=license_info,

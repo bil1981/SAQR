@@ -64,6 +64,7 @@ def _build_connection_params(payload: Optional[DbTestRequest] = None) -> dict:
 
 def test_connection(params: Optional[DbTestRequest] = None) -> dict:
     connection_params = _build_connection_params(params)
+    connection = None
     try:
         connection = psycopg2.connect(
             host=connection_params['host'],
@@ -73,7 +74,6 @@ def test_connection(params: Optional[DbTestRequest] = None) -> dict:
             password=connection_params['password'],
             connect_timeout=5,
         )
-        connection.close()
 
         return {
             'connected': True,
@@ -95,6 +95,9 @@ def test_connection(params: Optional[DbTestRequest] = None) -> dict:
                 'user': connection_params['user'],
             },
         )
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 @router.get('/settings', response_class=JSONResponse)

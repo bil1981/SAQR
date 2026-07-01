@@ -62,3 +62,6 @@ logs/
 # Temporary files
 *.tmp
 *.temp
+
+# TLS certificates (self-signed, machine-specific)
+certs/

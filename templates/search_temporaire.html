@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Dashboard - Search (Temporaire)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* SIEM-style Typography : police compacte façon Splunk / QRadar / ArcSight (identique à index.html) */
+        h1 { font-size: 18px; font-weight: 600; line-height: 1.2; }
+        h2 { font-size: 16px; font-weight: 600; line-height: 1.2; }
+        h3 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+        h4 { font-size: 13px; font-weight: 600; line-height: 1.2; }
+        h5, h6 { font-size: 12px; font-weight: 600; line-height: 1.2; }
+        body, p { font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+        small, .text-sm { font-size: 11px; font-weight: 400; line-height: 1.4; }
+
+        /* Palette sombre type console SIEM (identique à index.html) */
+        :root {
+            --siem-bg: #1a1d21;
+            --siem-bg-panel: #22262b;
+            --siem-bg-panel-alt: #262b31;
+            --siem-border: #383d44;
+            --siem-text: #e6e8ea;
+            --siem-text-muted: #9aa0a6;
+        }
+
+        body {
+            background-color: var(--siem-bg);
+            color: var(--siem-text);
+        }
+
+        a { color: #6fb3ff; }
+
+        .nav-tabs {
+            border-bottom: 2px solid var(--siem-border);
+        }
+        .nav-link {
+            color: var(--siem-text-muted);
+            border: none;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-size: 11.5px;
+            font-weight: 500;
+        }
+        .nav-link:hover {
+            color: #6fb3ff;
+            border-bottom-color: #6fb3ff;
+        }
+        .nav-link.active {
+            color: #6fb3ff;
+            border-bottom-color: #6fb3ff;
+            background-color: transparent;
+        }
+        .card {
+            border: 1px solid var(--siem-border);
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            border-bottom: 1px solid var(--siem-border);
+        }
+        .card-header h5, .card-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .navbar-brand {
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .sql-editor {
+            font-family: 'Courier New', monospace;
+            background-color: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 150px;
+            border: 1px solid var(--siem-border);
+        }
+        .results-section {
+            margin-top: 30px;
+        }
+        .table-responsive {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .table {
+            font-size: 11.5px;
+            color: var(--siem-text);
+        }
+        .table thead {
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .table > :not(caption) > * > * {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            box-shadow: none;
+        }
+        .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+        }
+        .table-hover > tbody > tr:hover > * {
+            background-color: #2f3640;
+            color: var(--siem-text);
+        }
+        .detailed-results-table table {
+            font-size: 10.5px;
+        }
+        .detailed-results-table th,
+        .detailed-results-table td {
+            min-width: 150px;
+        }
+        /* Entête de table figé : reste visible lors du défilement des lignes */
+        .detailed-results-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .table-clickable td {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .table-clickable td:hover {
+            background-color: rgba(111, 179, 255, 0.12);
+        }
+        .severity-critical { color: #dc3545; font-weight: bold; }
+        .severity-high { color: #fd7e14; font-weight: bold; }
+        .severity-medium { color: #ffc107; font-weight: bold; }
+        .severity-low { color: #28a745; font-weight: bold; }
+        .severity-info { color: #17a2b8; font-weight: bold; }
+        .btn-custom {
+            padding: 10px 20px;
+            font-weight: 500;
+        }
+        .btn-outline-primary {
+            color: #6fb3ff;
+            border-color: #6fb3ff;
+        }
+        .btn-outline-primary:hover {
+            background-color: #6fb3ff;
+            color: #14171a;
+        }
+        .btn-outline-secondary {
+            color: var(--siem-text-muted);
+            border-color: var(--siem-border);
+        }
+        .btn-outline-secondary:hover {
+            background-color: var(--siem-border);
+            color: var(--siem-text);
+        }
+        .form-control, .form-select {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: #6fb3ff;
+            box-shadow: 0 0 0 0.2rem rgba(111,179,255,0.25);
+        }
+        .form-label {
+            font-size: 11px;
+            color: var(--siem-text-muted);
+        }
+        .bg-light {
+            background-color: var(--siem-bg-panel-alt) !important;
+            color: var(--siem-text);
+        }
+        .pagination .page-link {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+        .pagination .page-item.disabled .page-link {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text-muted);
+        }
+        /* Scrollbars sombres (Chromium + Firefox) pour rester cohérent avec le thème SIEM */
+        .table-responsive {
+            scrollbar-color: var(--siem-border) var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-responsive::-webkit-scrollbar-track {
+            background: var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: var(--siem-border);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt me-2"></i>
+                SIEM Dashboard
+            </a>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Navigation Tabs -->
+        <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="/" role="tab">
+                    <i class="fas fa-chart-pie me-2"></i>Dashboard
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="/search" role="tab">
+                    <i class="fas fa-search me-2"></i>Search & Time Selection
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="search-tab" data-bs-toggle="tab" data-bs-target="#search-content" type="button" role="tab">
+                    <i class="fas fa-flask me-2"></i>Temporaire
+                </button>
+            </li>
+        </ul>
+
+        <!-- Search Tab Content -->
+        <div id="search-content" class="tab-pane fade show active" role="tabpanel">
+            <div class="row">
+                <!-- Main content: Section 2 and Results -->
+                <div class="col-12">
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-database me-2"></i>
+                                Section 2: Custom SQL WHERE Clause Builder
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="sqlWhereClause" class="form-label fw-bold">Custom WHERE Clause:</label>
+                                <textarea id="sqlWhereClause" class="form-control sql-editor" placeholder="Example: severity IN ('Critical', 'High') AND timestamp >= '2024-01-15'" rows="5"></textarea>
+                                <small class="form-text text-muted d-block mt-2">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Enter custom SQL WHERE conditions. This will be combined with the filters above.
+                                </small>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-success btn-custom" onclick="executeSearchWithSQL()">
+                                    <i class="fas fa-play me-2"></i>Execute with SQL
+                                </button>
+                                <button type="button" class="btn btn-warning btn-custom" onclick="clearSQL()">
+                                    <i class="fas fa-trash me-2"></i>Clear SQL
+                                </button>
+                            </div>
+
+                            <!-- SQL Preview -->
+                            <div class="mt-3 p-3 bg-light rounded">
+                                <strong>SQL Preview:</strong>
+                                <code id="sqlPreview">SELECT * FROM events WHERE 1=1</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+            <div class="results-section">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Results: Detailed Event Rows
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Detailed Results Table -->
+                        <h6>Detailed Event Rows</h6>
+
+                        <!-- Jauge de progression : extraction (0-50%) puis affichage progressif (50-100%) -->
+                        <div id="searchProgressContainer" class="mb-2" style="display: none;">
+                            <div class="d-flex justify-content-between mb-1">
+                                <small id="searchProgressLabel" class="text-muted">Extraction des données en cours...</small>
+                                <small id="searchProgressPercent" class="text-muted">0%</small>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div id="searchProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                                     role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive detailed-results-table">
+                            <table class="table table-striped table-hover table-sm">
+                                <thead class="table-dark">
+                                    <tr id="resultsTableHead">
+                                        <!-- Colonnes générées dynamiquement à partir de DETAILED_COLUMNS -->
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsTableBody">
+                                    <tr>
+                                        <td colspan="25" class="text-center text-muted py-4">
+                                            <i class="fas fa-search me-2"></i>Execute a search to see results
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination controls -->
+                        <nav aria-label="Results pagination" class="mt-2">
+                            <ul class="pagination" id="resultsPagination">
+                                <!-- pages inserted here -->
+                            </ul>
+                        </nav>
+
+                        <!-- Export Results -->
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-download me-1"></i>Export CSV
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-print me-1"></i>Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentResults = null;
+
+        // Colonnes de siem.p_c_data_all affichées dans la table de résultats.
+        // La colonne JSON "attributes" n'est pas affichée telle quelle : elle est
+        // dépliée en colonnes dynamiques (une par clé JSON rencontrée), insérées à sa place.
+        const DETAILED_COLUMNS = [
+            'id', 'eventtime', 'starttime', 'devicehostname', 'cef',
+            'devicevendor', 'deviceproduct', 'deviceversion', 'deviceeventclassid',
+            'name', 'severity', 'attributes', 'act', 'app', 'src', 'dst',
+            'dpt', 'spt', 'loginid', 'ftntfgtpolicyid', 'cs6', 'cs1',
+            'cn2', 'cn1', 'c6a4', 'rawevent'
+        ];
+        const ATTRIBUTES_INDEX = DETAILED_COLUMNS.indexOf('attributes');
+        const COLUMNS_BEFORE_ATTRIBUTES = DETAILED_COLUMNS.slice(0, ATTRIBUTES_INDEX);
+        const COLUMNS_AFTER_ATTRIBUTES = DETAILED_COLUMNS.slice(ATTRIBUTES_INDEX + 1);
+
+        // Initialize results table and load sample results on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            renderResultsTableHead([...COLUMNS_BEFORE_ATTRIBUTES, ...COLUMNS_AFTER_ATTRIBUTES]);
+            loadSampleResults();
+        });
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value === null || value === undefined ? '' : value;
+            return div.innerHTML;
+        }
+
+        // Parse la colonne JSON "attributes" d'une ligne, sans jamais lever d'exception
+        function parseAttributes(raw) {
+            if (!raw) return {};
+            try {
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // Construit la liste des colonnes à afficher pour un jeu de résultats donné :
+        // colonnes fixes + une colonne par clé JSON rencontrée dans "attributes"
+        function buildColumnsForRows(rows) {
+            const attrKeys = new Set();
+            (rows || []).forEach(row => {
+                Object.keys(parseAttributes(row.attributes)).forEach(k => attrKeys.add(k));
+            });
+            const sortedAttrKeys = Array.from(attrKeys).sort();
+            return [
+                ...COLUMNS_BEFORE_ATTRIBUTES,
+                ...sortedAttrKeys.map(k => `attr:${k}`),
+                ...COLUMNS_AFTER_ATTRIBUTES
+            ];
+        }
+
+        // Génère l'en-tête de la table de résultats à partir d'une liste de colonnes
+        function renderResultsTableHead(columns) {
+            const thead = document.getElementById('resultsTableHead');
+            if (!thead) return;
+            thead.innerHTML = columns.map(col => {
+                if (col.startsWith('attr:')) {
+                    return `<th class="text-info" title="Champ JSON dans attributes">${escapeHtml(col.slice(5))}</th>`;
+                }
+                return `<th>${escapeHtml(col)}</th>`;
+            }).join('');
+        }
+
+        // --- Jauge de progression : extraction (0-50%) puis affichage progressif (50-100%) ---
+        let progressSimTimer = null;
+
+        function setProgress(value, label) {
+            const bar = document.getElementById('searchProgressBar');
+            const percent = document.getElementById('searchProgressPercent');
+            if (!bar) return;
+            const v = Math.max(0, Math.min(100, Math.round(value)));
+            bar.style.width = `${v}%`;
+            bar.setAttribute('aria-valuenow', v);
+            if (percent) percent.textContent = `${v}%`;
+            if (label) document.getElementById('searchProgressLabel').textContent = label;
+        }
+
+        function showSearchProgress() {
+            const container = document.getElementById('searchProgressContainer');
+            const bar = document.getElementById('searchProgressBar');
+            if (!container || !bar) return;
+            container.style.display = 'block';
+            bar.classList.add('progress-bar-striped', 'progress-bar-animated');
+            setProgress(2, "Extraction des données en cours...");
+
+            // Simule la progression de l'extraction côté serveur jusqu'à réception des données (max 50%)
+            let simulated = 2;
+            clearInterval(progressSimTimer);
+            progressSimTimer = setInterval(() => {
+                simulated = Math.min(simulated + Math.random() * 6, 48);
+                setProgress(simulated);
+            }, 200);
+        }
+
+        function switchToRenderingProgress() {
+            clearInterval(progressSimTimer);
+            setProgress(50, "Affichage des résultats en cours...");
+        }
+
+        function hideSearchProgress() {
+            clearInterval(progressSimTimer);
+            const container = document.getElementById('searchProgressContainer');
+            const bar = document.getElementById('searchProgressBar');
+            if (bar) bar.classList.remove('progress-bar-striped', 'progress-bar-animated');
+            setProgress(100, "Terminé");
+            setTimeout(() => { if (container) container.style.display = 'none'; }, 500);
+        }
+
+        // Execute search
+        function executeSearch() {
+            const whereClause = document.getElementById('sqlWhereClause').value || null;
+
+            const payload = {
+                filters: {},
+                where_clause: whereClause
+            };
+
+            showSearchProgress();
+
+            fetch('/search/api/search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+                .then(response => response.json())
+                .then(data => {
+                    switchToRenderingProgress();
+                    currentResults = data;
+                    displayResults(data);
+                })
+                .catch(error => {
+                    console.error('Error executing search:', error);
+                    hideSearchProgress();
+                });
+        }
+
+        // Execute search with custom SQL
+        function executeSearchWithSQL() {
+            const whereClause = document.getElementById('sqlWhereClause').value;
+            if (!whereClause) {
+                alert('Please enter a SQL WHERE clause');
+                return;
+            }
+
+            updateSQLPreview();
+            executeSearch();
+        }
+
+        // Update SQL preview
+        function updateSQLPreview() {
+            const whereClause = document.getElementById('sqlWhereClause').value;
+            const preview = document.getElementById('sqlPreview');
+            if (whereClause) {
+                preview.textContent = `SELECT * FROM events WHERE ${whereClause}`;
+            } else {
+                preview.textContent = 'SELECT * FROM events WHERE 1=1';
+            }
+        }
+
+        // Clear SQL
+        function clearSQL() {
+            document.getElementById('sqlWhereClause').value = '';
+            updateSQLPreview();
+        }
+
+        // Add SQL clause from table cell click
+        function addSqlCondition(field, value) {
+            if (!field || !value || value === 'N/A' || value === 'Unknown' || !DETAILED_COLUMNS.includes(field)) {
+                return;
+            }
+
+            const sqlField = field === 'eventtime' ? "COALESCE(eventtime, starttime::timestamp)" : field;
+            const formattedValue = isNaN(value) ? `'${value.replace(/'/g, "''")}'` : value;
+            const clause = `${sqlField} = ${formattedValue}`;
+            const textarea = document.getElementById('sqlWhereClause');
+            if (!textarea) {
+                return;
+            }
+
+            const current = textarea.value.trim();
+            textarea.value = current ? `${current} AND ${clause}` : clause;
+            updateSQLPreview();
+        }
+
+        // Display results
+        function displayResults(data) {
+            updateResultsTable(data.detailed_rows);
+        }
+
+        // Update results table — pagination identique à la Section 4 du dashboard :
+        // 50 lignes par page, navigation par numéro de page ou flèches Previous/Next.
+        const RESULTS_PAGE_SIZE = 50;
+        let currentDetailedRows = [];
+        let currentResultsPage = 1;
+
+        function buildRowElement(row, columns) {
+            const attrs = parseAttributes(row.attributes);
+            const tr = document.createElement('tr');
+            tr.innerHTML = columns.map(col => {
+                if (col.startsWith('attr:')) {
+                    const attrValue = attrs[col.slice(5)];
+                    const value = attrValue === undefined || attrValue === null ? '' : attrValue;
+                    return `<td class="text-break text-muted">${escapeHtml(value)}</td>`;
+                }
+                const value = row[col] === null || row[col] === undefined ? '' : row[col];
+                if (col === 'severity') {
+                    const severityClass = `severity-${String(value || '').toLowerCase()}`;
+                    return `<td data-field="${col}"><span class="${severityClass}">${escapeHtml(value)}</span></td>`;
+                }
+                return `<td data-field="${col}" class="text-break">${escapeHtml(value)}</td>`;
+            }).join('');
+            tr.classList.add('table-clickable');
+            tr.querySelectorAll('td[data-field]').forEach(cell => {
+                const field = cell.getAttribute('data-field');
+                cell.addEventListener('click', () => {
+                    addSqlCondition(field, cell.textContent.trim());
+                });
+            });
+            return tr;
+        }
+
+        function updateResultsTable(rows) {
+            currentDetailedRows = rows || [];
+            const columns = buildColumnsForRows(currentDetailedRows);
+            renderResultsTableHead(columns);
+            renderResultsPage(1);
+            hideSearchProgress();
+        }
+
+        // Affiche une page de RESULTS_PAGE_SIZE lignes parmi les résultats déjà reçus
+        function renderResultsPage(page) {
+            const tbody = document.getElementById('resultsTableBody');
+            tbody.innerHTML = '';
+
+            const columns = buildColumnsForRows(currentDetailedRows);
+            const total = currentDetailedRows.length;
+
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="${columns.length}" class="text-center text-muted py-4">No results found</td></tr>`;
+                renderResultsPagination(0, 1);
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(total / RESULTS_PAGE_SIZE));
+            currentResultsPage = Math.min(Math.max(1, page), totalPages);
+
+            const start = (currentResultsPage - 1) * RESULTS_PAGE_SIZE;
+            const end = Math.min(start + RESULTS_PAGE_SIZE, total);
+            const fragment = document.createDocumentFragment();
+            for (let i = start; i < end; i++) {
+                fragment.appendChild(buildRowElement(currentDetailedRows[i], columns));
+            }
+            tbody.appendChild(fragment);
+
+            renderResultsPagination(total, currentResultsPage);
+        }
+
+        // Construit les contrôles de pagination (Previous / numéros de page / Next)
+        function renderResultsPagination(total, currentPage) {
+            const pagination = document.getElementById('resultsPagination');
+            if (!pagination) return;
+            pagination.innerHTML = '';
+            const totalPages = Math.max(1, Math.ceil(total / RESULTS_PAGE_SIZE));
+
+            // Previous
+            const prevLi = document.createElement('li');
+            prevLi.className = 'page-item ' + (currentPage <= 1 ? 'disabled' : '');
+            prevLi.innerHTML = `<a class="page-link" href="#" tabindex="-1">Previous</a>`;
+            prevLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage > 1) renderResultsPage(currentPage - 1); });
+            pagination.appendChild(prevLi);
+
+            // Pages (limit display to around current +-3)
+            const range = 3;
+            const start = Math.max(1, currentPage - range);
+            const end = Math.min(totalPages, currentPage + range);
+            for (let p = start; p <= end; p++) {
+                const li = document.createElement('li');
+                li.className = 'page-item ' + (p === currentPage ? 'active' : '');
+                li.innerHTML = `<a class="page-link" href="#">${p}</a>`;
+                li.addEventListener('click', (e) => { e.preventDefault(); renderResultsPage(p); });
+                pagination.appendChild(li);
+            }
+
+            // Next
+            const nextLi = document.createElement('li');
+            nextLi.className = 'page-item ' + (currentPage >= totalPages ? 'disabled' : '');
+            nextLi.innerHTML = `<a class="page-link" href="#">Next</a>`;
+            nextLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage < totalPages) renderResultsPage(currentPage + 1); });
+            pagination.appendChild(nextLi);
+        }
+
+        // Load sample results on page load
+        function loadSampleResults() {
+            showSearchProgress();
+            fetch('/search/api/sample-results')
+                .then(response => response.json())
+                .then(data => {
+                    switchToRenderingProgress();
+                    currentResults = data;
+                    displayResults(data);
+                })
+                .catch(error => {
+                    console.error('Error loading sample results:', error);
+                    hideSearchProgress();
+                });
+        }
+
+
+        
+        // Monitor WHERE clause changes for preview
+        document.addEventListener('DOMContentLoaded', function() {
+            const whereInput = document.getElementById('sqlWhereClause');
+            if (whereInput) {
+                whereInput.addEventListener('input', updateSQLPreview);
+            }
+        });
+    </script>
+</body>
+</html>

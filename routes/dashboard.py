@@ -6,13 +6,16 @@ Ce module contient toutes les routes de l'application Flask.
 from flask import Blueprint, render_template, jsonify, request
 import json
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # Import des données
-from data.sample_data import get_dashboard_data, get_filter_options
+from data.sample_data import get_dashboard_data
 
 # Création du blueprint
 dashboard_bp = Blueprint('dashboard', __name__)
+
+# Durée maximale autorisée pour un filtre date début / date fin
+MAX_FILTER_DAYS = 7
 
 
 def _default_date_time():
@@ -22,6 +25,23 @@ def _default_date_time():
     time_from_default = f"{(now.hour - 1) % 24:02d}:00"
     time_to_default = f"{now.hour:02d}:00"
     return date_default, time_from_default, time_to_default
+
+
+def _validate_date_range(date_from, time_from, date_to, time_to):
+    """Vérifie que l'intervalle [date_from/time_from, date_to/time_to] ne dépasse
+    pas MAX_FILTER_DAYS jours. Retourne un message d'erreur, ou None si l'intervalle est valide."""
+    try:
+        start = datetime.strptime(f"{date_from} {time_from}", '%Y-%m-%d %H:%M')
+        end = datetime.strptime(f"{date_to} {time_to}", '%Y-%m-%d %H:%M')
+    except ValueError:
+        return None
+
+    if end < start:
+        return "La date de fin doit être postérieure à la date de début."
+    if end - start > timedelta(days=MAX_FILTER_DAYS):
+        return (f"La période sélectionnée dépasse {MAX_FILTER_DAYS} jours. "
+                f"Veuillez choisir un intervalle de {MAX_FILTER_DAYS} jours maximum.")
+    return None
 
 
 def _parse_filters_from_request(args):
@@ -39,9 +59,19 @@ def _parse_filters_from_request(args):
     devicehostname = args.get('devicehostname') or ''
     severity = args.get('severity') or ''
 
+    date_range_error = _validate_date_range(date_from, time_from, date_to, time_to)
+
+    # Filtre invalide (> 7 jours) : on retombe sur la période par défaut pour la
+    # requête SQL, mais on garde la saisie de l'utilisateur affichée dans le formulaire.
+    query_date_from, query_time_from = date_from, time_from
+    query_date_to, query_time_to = date_to, time_to
+    if date_range_error:
+        query_date_from, query_time_from = date_default, time_from_default
+        query_date_to, query_time_to = date_default, time_to_default
+
     filters = {
-        'start_datetime': f"{date_from} {time_from}:00",
-        'end_datetime': f"{date_to} {time_to}:59",
+        'start_datetime': f"{query_date_from} {query_time_from}:00",
+        'end_datetime': f"{query_date_to} {query_time_to}:59",
         'devicevendor': devicevendor,
         'deviceproduct': deviceproduct,
         'devicehostname': devicehostname,
@@ -57,6 +87,7 @@ def _parse_filters_from_request(args):
         'deviceproduct': deviceproduct,
         'devicehostname': devicehostname,
         'severity': severity,
+        'date_range_error': date_range_error,
     }
 
     return filters, form_values
@@ -67,7 +98,6 @@ def home():
     """Page d'accueil avec les 5 sections cyber"""
     filters, form_values = _parse_filters_from_request(request.args)
     data = get_dashboard_data(filters)
-    filter_options = get_filter_options()
 
     # Construire un JSON brut pour l'Area chart (liste d'objets)
     events_per_source_raw = data.get('events_per_source', [])
@@ -104,41 +134,46 @@ def home():
 
     return render_template('index.html',
                          data=data,
-                         filter_options=filter_options,
                          filters=form_values,
                          events_per_source_raw=json.dumps(safe_events_per_source),
                          events_per_source_labels=json.dumps(list(source_counts.keys())),
                          events_per_source_values=json.dumps(list(source_counts.values())),
-                         events_per_type_labels=json.dumps(list(data['events_per_type'].keys())),
-                         events_per_type_values=json.dumps(list(data['events_per_type'].values())),
                          events_per_severity_labels=json.dumps(list(data['events_per_severity'].keys())),
                          events_per_severity_values=json.dumps(list(data['events_per_severity'].values())))
 
 
+MAX_DETAILED_EVENTS_PAGE_SIZE = 500
+
+
 @dashboard_bp.route('/api/detailed-events')
 def api_detailed_events():
-    """API paginée pour récupérer les événements détaillés."""
-    page = request.args.get('page', 1)
-    page_size = request.args.get('page_size', 50)
+    """API paginée (par curseur) pour récupérer les événements détaillés."""
+    after_eventtime = request.args.get('after_eventtime') or None
+    after_id = request.args.get('after_id')
     try:
-        page = int(page)
-    except Exception:
-        page = 1
+        after_id = int(after_id) if after_id is not None else None
+    except ValueError:
+        after_id = None
     try:
-        page_size = int(page_size)
-    except Exception:
+        page_size = int(request.args.get('page_size', 50))
+    except ValueError:
         page_size = 50
+    page_size = max(1, min(page_size, MAX_DETAILED_EVENTS_PAGE_SIZE))
 
-    filters, _ = _parse_filters_from_request(request.args)
+    filters, form_values = _parse_filters_from_request(request.args)
+    if form_values.get('date_range_error'):
+        return jsonify({'error': form_values['date_range_error']}), 400
 
     from data.sample_data import get_detailed_events
-    result = get_detailed_events(page=page, page_size=page_size, filters=filters)
+    result = get_detailed_events(after_eventtime=after_eventtime, after_id=after_id, page_size=page_size, filters=filters)
     return jsonify(result)
 
 @dashboard_bp.route('/api/dashboard-data')
 def dashboard_data():
     """API endpoint pour récupérer les données du dashboard"""
-    filters, _ = _parse_filters_from_request(request.args)
+    filters, form_values = _parse_filters_from_request(request.args)
+    if form_values.get('date_range_error'):
+        return jsonify({'error': form_values['date_range_error']}), 400
     data = get_dashboard_data(filters)
     return jsonify(data)
 

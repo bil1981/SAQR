@@ -7,47 +7,69 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
+        /* SIEM-style Typography : police compacte façon Splunk / QRadar / ArcSight (identique à index.html) */
+        h1 { font-size: 18px; font-weight: 600; line-height: 1.2; }
+        h2 { font-size: 16px; font-weight: 600; line-height: 1.2; }
+        h3 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+        h4 { font-size: 13px; font-weight: 600; line-height: 1.2; }
+        h5, h6 { font-size: 12px; font-weight: 600; line-height: 1.2; }
+        body, p { font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+        small, .text-sm { font-size: 11px; font-weight: 400; line-height: 1.4; }
+
+        /* Palette sombre type console SIEM (identique à index.html) */
+        :root {
+            --siem-bg: #1a1d21;
+            --siem-bg-panel: #22262b;
+            --siem-bg-panel-alt: #262b31;
+            --siem-border: #383d44;
+            --siem-text: #e6e8ea;
+            --siem-text-muted: #9aa0a6;
+        }
+
         body {
-            background-color: #f8f9fa;
+            background-color: var(--siem-bg);
+            color: var(--siem-text);
         }
-        .navbar {
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
+
+        a { color: #6fb3ff; }
+
         .nav-tabs {
-            border-bottom: 2px solid #dee2e6;
+            border-bottom: 2px solid var(--siem-border);
         }
         .nav-link {
-            color: #495057;
+            color: var(--siem-text-muted);
             border: none;
             border-bottom: 3px solid transparent;
             transition: all 0.3s;
+            font-size: 11.5px;
+            font-weight: 500;
         }
         .nav-link:hover {
-            color: #0d6efd;
-            border-bottom-color: #0d6efd;
+            color: #6fb3ff;
+            border-bottom-color: #6fb3ff;
         }
         .nav-link.active {
-            color: #0d6efd;
-            border-bottom-color: #0d6efd;
+            color: #6fb3ff;
+            border-bottom-color: #6fb3ff;
             background-color: transparent;
         }
         .card {
-            border: none;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid var(--siem-border);
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
             margin-bottom: 20px;
         }
         .card-header {
-            background-color: #f8f9fa;
-            border-bottom: 1px solid #dee2e6;
+            border-bottom: 1px solid var(--siem-border);
         }
-        .form-section {
-            background-color: white;
-            padding: 20px;
-            border-radius: 5px;
-            margin-bottom: 20px;
+        .card-header h5, .card-title {
+            font-size: 13px;
+            font-weight: 600;
         }
-        .field-group {
-            margin-bottom: 15px;
+        .navbar-brand {
+            font-size: 15px;
+            font-weight: 600;
         }
         .sql-editor {
             font-family: 'Courier New', monospace;
@@ -56,17 +78,7 @@
             padding: 15px;
             border-radius: 5px;
             min-height: 150px;
-            border: 1px solid #495057;
-        }
-        .sidebar-card {
-            position: sticky;
-            top: 100px;
-        }
-        @media (max-width: 991.98px) {
-            .sidebar-card {
-                position: static;
-                top: auto;
-            }
+            border: 1px solid var(--siem-border);
         }
         .results-section {
             margin-top: 30px;
@@ -80,12 +92,47 @@
             max-height: 500px;
             overflow-y: auto;
         }
+        .table {
+            font-size: 11.5px;
+            color: var(--siem-text);
+        }
+        .table thead {
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .table > :not(caption) > * > * {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            box-shadow: none;
+        }
+        .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+        }
+        .table-hover > tbody > tr:hover > * {
+            background-color: #2f3640;
+            color: var(--siem-text);
+        }
+        .detailed-results-table table {
+            font-size: 10.5px;
+        }
+        .detailed-results-table th,
+        .detailed-results-table td {
+            min-width: 150px;
+        }
+        /* Entête de table figé : reste visible lors du défilement des lignes */
+        .detailed-results-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
         .table-clickable td {
             cursor: pointer;
             transition: background-color 0.2s ease;
         }
         .table-clickable td:hover {
-            background-color: rgba(13, 110, 253, 0.08);
+            background-color: rgba(111, 179, 255, 0.12);
         }
         .severity-critical { color: #dc3545; font-weight: bold; }
         .severity-high { color: #fd7e14; font-weight: bold; }
@@ -96,18 +143,95 @@
             padding: 10px 20px;
             font-weight: 500;
         }
-        .filter-badge {
-            display: inline-block;
-            background-color: #0d6efd;
-            color: white;
-            padding: 5px 10px;
-            border-radius: 20px;
-            margin: 5px 5px 5px 0;
-            font-size: 12px;
+        .btn-outline-primary {
+            color: #6fb3ff;
+            border-color: #6fb3ff;
         }
-        .filter-badge .remove {
-            cursor: pointer;
-            margin-left: 8px;
+        .btn-outline-primary:hover {
+            background-color: #6fb3ff;
+            color: #14171a;
+        }
+        .btn-outline-secondary {
+            color: var(--siem-text-muted);
+            border-color: var(--siem-border);
+        }
+        .btn-outline-secondary:hover {
+            background-color: var(--siem-border);
+            color: var(--siem-text);
+        }
+        .form-control, .form-select {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: #6fb3ff;
+            box-shadow: 0 0 0 0.2rem rgba(111,179,255,0.25);
+        }
+        .form-label {
+            font-size: 11px;
+            color: var(--siem-text-muted);
+        }
+        .bg-light {
+            background-color: var(--siem-bg-panel-alt) !important;
+            color: var(--siem-text);
+        }
+        .pagination .page-link {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+        .pagination .page-item.disabled .page-link {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text-muted);
+        }
+        .modal-content {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            border: 1px solid var(--siem-border);
+        }
+        .modal-header, .modal-footer {
+            border-color: var(--siem-border);
+        }
+        .list-group-item {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .list-group-item-action:hover,
+        .list-group-item-action:focus {
+            background-color: #2f3640;
+            color: var(--siem-text);
+        }
+        .list-group-item-action.active {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+        /* Scrollbars sombres (Chromium + Firefox) pour rester cohérent avec le thème SIEM */
+        .table-responsive {
+            scrollbar-color: var(--siem-border) var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-responsive::-webkit-scrollbar-track {
+            background: var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: var(--siem-border);
+            border-radius: 4px;
         }
     </style>
 </head>
@@ -134,45 +258,25 @@
                     <i class="fas fa-search me-2"></i>Search & Time Selection
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="/search/temporaire" role="tab">
+                    <i class="fas fa-flask me-2"></i>Temporaire
+                </a>
+            </li>
         </ul>
 
         <!-- Search Tab Content -->
         <div id="search-content" class="tab-pane fade show active" role="tabpanel">
             <div class="row">
-                <!-- Left sidebar: Section 1: Global Search with 20 Fields -->
-                <div class="col-lg-4 mb-4">
-                    <div class="card sidebar-card">
-                        <div class="card-header bg-primary text-white">
-                            <h5 class="card-title mb-0">
-                                <i class="fas fa-filter me-2"></i>
-                                Section 1: Global Search Assistant (20 Fields)
-                            </h5>
-                        </div>
-                        <div class="card-body">
-                            <form id="searchForm" class="form-section">
-                                <div class="row" id="fieldsContainer">
-                                    <!-- Fields will be dynamically inserted here -->
-                                </div>
-                                <div class="mt-3">
-                                    <button type="button" class="btn btn-primary btn-custom" onclick="executeSearch()">
-                                        <i class="fas fa-search me-2"></i>Execute Search
-                                    </button>
-                                    <button type="reset" class="btn btn-secondary btn-custom">
-                                        <i class="fas fa-redo me-2"></i>Clear Filters
-                                    </button>
-                                </div>
-                            </form>
-
-                            <!-- Active Filters Display -->
-                            <div id="activeFilters" class="mt-3">
-                                <!-- Active filters badges will appear here -->
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-12 mb-3">
+                    <button type="button" class="btn btn-outline-primary btn-custom" data-bs-toggle="modal" data-bs-target="#columnAssistantModal">
+                        <i class="fas fa-wand-magic-sparkles me-2"></i>Assistant de colonnes
+                    </button>
                 </div>
-
-                <!-- Right main content: Section 2 and Results -->
-                <div class="col-lg-8">
+            </div>
+            <div class="row">
+                <!-- Main content: Section 2 and Results -->
+                <div class="col-12">
                     <div class="card mb-4">
                         <div class="card-header bg-success text-white">
                             <h5 class="card-title mb-0">
@@ -221,6 +325,10 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <h6>Count by Event Type</h6>
+                                <div id="aggregateUnboundedWarning" class="alert alert-warning py-1 px-2 small mb-2" style="display: none;">
+                                    <i class="fas fa-triangle-exclamation me-1"></i>
+                                    Aucun filtre de date : ce calcul porte sur l'ensemble de la table et peut être lent.
+                                </div>
                                 <div class="chart-container">
                                     <canvas id="countByTypeChart"></canvas>
                                 </div>
@@ -261,26 +369,35 @@
                         <hr class="my-4">
 
                         <!-- Detailed Results Table -->
-                        <h6>Detailed Event Rows - LIMIT 1000</h6>
-                        <div class="table-responsive">
-                            <table class="table table-striped table-hover">
+                        <h6>Detailed Event Rows</h6>
+
+                        <!-- Jauge de progression : extraction (0-50%) puis affichage progressif (50-100%) -->
+                        <div id="searchProgressContainer" class="mb-2" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small id="searchProgressLabel" class="text-muted">Extraction des données en cours...</small>
+                                <div class="d-flex align-items-center gap-2">
+                                    <small id="searchProgressPercent" class="text-muted">0%</small>
+                                    <button type="button" id="cancelSearchBtn" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="cancelSearch()">
+                                        <i class="fas fa-stop me-1"></i>Cancel
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div id="searchProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                                     role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive detailed-results-table">
+                            <table class="table table-striped table-hover table-sm">
                                 <thead class="table-dark">
-                                    <tr>
-                                        <th>Timestamp</th>
-                                        <th>Source IP</th>
-                                        <th>Destination IP</th>
-                                        <th>Event Type</th>
-                                        <th>Severity</th>
-                                        <th>Source</th>
-                                        <th>Hostname</th>
-                                        <th>Username</th>
-                                        <th>Action</th>
-                                        <th>Status</th>
+                                    <tr id="resultsTableHead">
+                                        <!-- Colonnes générées dynamiquement à partir de DETAILED_COLUMNS -->
                                     </tr>
                                 </thead>
                                 <tbody id="resultsTableBody">
                                     <tr>
-                                        <td colspan="10" class="text-center text-muted py-4">
+                                        <td colspan="25" class="text-center text-muted py-4">
                                             <i class="fas fa-search me-2"></i>Execute a search to see results
                                         </td>
                                     </tr>
@@ -288,12 +405,19 @@
                             </table>
                         </div>
 
+                        <!-- Pagination controls -->
+                        <nav aria-label="Results pagination" class="mt-2">
+                            <ul class="pagination" id="resultsPagination">
+                                <!-- pages inserted here -->
+                            </ul>
+                        </nav>
+
                         <!-- Export Results -->
                         <div class="mt-3">
-                            <button type="button" class="btn btn-outline-primary btn-sm">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportToCSV()">
                                 <i class="fas fa-download me-1"></i>Export CSV
                             </button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">
                                 <i class="fas fa-print me-1"></i>Print
                             </button>
                         </div>
@@ -304,141 +428,390 @@
     </div>
     </div>
 
+    <!-- Modal Assistant de colonnes -->
+    <div class="modal fade" id="columnAssistantModal" tabindex="-1" aria-labelledby="columnAssistantModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="columnAssistantModalLabel">
+                        <i class="fas fa-wand-magic-sparkles me-2"></i>Assistant de colonnes
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Choisissez un Device Product pour voir ses colonnes disponibles. Cliquez sur un nom de colonne pour afficher 3 exemples de valeurs, ou double-cliquez pour l'insérer dans la clause WHERE.
+                    </p>
+                    <div class="mb-3">
+                        <label for="columnAssistantProductSelect" class="form-label small text-muted mb-1">Device Product</label>
+                        <select id="columnAssistantProductSelect" class="form-select form-select-sm">
+                            <option value="">-- Choisir un Device Product --</option>
+                        </select>
+                    </div>
+                    <div class="d-flex flex-row" style="gap: 1.5rem;">
+                        <div style="flex: 1 1 50%; min-width: 0;">
+                            <h6>Colonnes</h6>
+                            <div class="list-group" id="columnAssistantList" style="max-height: 360px; overflow-y: auto;">
+                                <!-- Colonnes générées dynamiquement pour le deviceproduct sélectionné (siem.fields_all) -->
+                            </div>
+                        </div>
+                        <div style="flex: 1 1 50%; min-width: 0;">
+                            <h6>Exemples de valeurs</h6>
+                            <div id="columnAssistantSamples" class="text-muted small">
+                                Sélectionnez une colonne pour voir des exemples.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         let chart = null;
         let currentResults = null;
 
-        // Initialize search fields on page load
+        // Colonnes de siem.p_c_data_all affichées dans la table de résultats.
+        // La colonne JSON "attributes" n'est pas affichée telle quelle : elle est
+        // dépliée en colonnes dynamiques (une par clé JSON rencontrée), insérées à sa place.
+        const DETAILED_COLUMNS = [
+            'id', 'eventtime', 'starttime', 'devicehostname', 'cef',
+            'devicevendor', 'deviceproduct', 'deviceversion', 'deviceeventclassid',
+            'name', 'severity', 'attributes', 'act', 'app', 'src', 'dst',
+            'dpt', 'spt', 'loginid', 'ftntfgtpolicyid', 'cs6', 'cs1',
+            'cn2', 'cn1', 'c6a4', 'rawevent'
+        ];
+        const ATTRIBUTES_INDEX = DETAILED_COLUMNS.indexOf('attributes');
+        const COLUMNS_BEFORE_ATTRIBUTES = DETAILED_COLUMNS.slice(0, ATTRIBUTES_INDEX);
+        const COLUMNS_AFTER_ATTRIBUTES = DETAILED_COLUMNS.slice(ATTRIBUTES_INDEX + 1);
+
+        // Initialize results table, column assistant, and load sample results on page load
         document.addEventListener('DOMContentLoaded', function() {
-            loadSearchFields();
+            renderResultsTableHead([...COLUMNS_BEFORE_ATTRIBUTES, ...COLUMNS_AFTER_ATTRIBUTES]);
+            renderColumnAssistantList([]);
+            loadColumnAssistantProducts();
             loadSampleResults();
         });
 
-        // Load and render search fields
-        function loadSearchFields() {
-            fetch('/search/api/fields')
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value === null || value === undefined ? '' : value;
+            return div.innerHTML;
+        }
+
+        // Parse la colonne JSON "attributes" d'une ligne, sans jamais lever d'exception
+        function parseAttributes(raw) {
+            if (!raw) return {};
+            try {
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // Construit la liste des colonnes à afficher pour un jeu de résultats donné :
+        // colonnes fixes + une colonne par clé JSON rencontrée dans "attributes"
+        function buildColumnsForRows(rows) {
+            const attrKeys = new Set();
+            (rows || []).forEach(row => {
+                Object.keys(parseAttributes(row.attributes)).forEach(k => attrKeys.add(k));
+            });
+            const sortedAttrKeys = Array.from(attrKeys).sort();
+            return [
+                ...COLUMNS_BEFORE_ATTRIBUTES,
+                ...sortedAttrKeys.map(k => `attr:${k}`),
+                ...COLUMNS_AFTER_ATTRIBUTES
+            ];
+        }
+
+        // Génère l'en-tête de la table de résultats à partir d'une liste de colonnes
+        function renderResultsTableHead(columns) {
+            const thead = document.getElementById('resultsTableHead');
+            if (!thead) return;
+            thead.innerHTML = columns.map(col => {
+                if (col.startsWith('attr:')) {
+                    return `<th class="text-info" title="Champ JSON dans attributes">${escapeHtml(col.slice(5))}</th>`;
+                }
+                return `<th>${escapeHtml(col)}</th>`;
+            }).join('');
+        }
+
+        // --- Assistant de colonnes : liste des colonnes + 3 exemples de valeurs au clic ---
+        // Colonnes disponibles par deviceproduct, chargées depuis siem.fields_all
+        let FIELDS_BY_PRODUCT = {};
+
+        // Charge la liste des deviceproduct et leurs colonnes (siem.fields_all),
+        // puis remplit le menu déroulant de l'assistant de colonnes.
+        function loadColumnAssistantProducts() {
+            const select = document.getElementById('columnAssistantProductSelect');
+            if (!select) return;
+            fetch('/search/api/fields-by-product')
                 .then(response => response.json())
                 .then(data => {
-                    const container = document.getElementById('fieldsContainer');
-                    const fields = data.fields;
-
-                    fields.forEach(field => {
-                        const colDiv = document.createElement('div');
-                        colDiv.className = 'col-md-6 col-lg-4 mb-3';
-
-                        let fieldHTML = `
-                            <div class="field-group">
-                                <label for="${field.id}" class="form-label fw-bold">${field.name}</label>
-                        `;
-
-                        if (field.type === 'select') {
-                            fieldHTML += `
-                                <select class="form-select search-filter" id="${field.id}" data-field="${field.id}">
-                                    <option value="">-- Select --</option>
-                            `;
-                            field.values.forEach(value => {
-                                fieldHTML += `<option value="${value}">${value}</option>`;
-                            });
-                            fieldHTML += `</select>`;
-                        } else if (field.type === 'datetime') {
-                            fieldHTML += `
-                                <input type="datetime-local" class="form-control search-filter" id="${field.id}" data-field="${field.id}">
-                            `;
-                        } else if (field.type === 'number') {
-                            fieldHTML += `
-                                <input type="number" class="form-control search-filter" id="${field.id}" placeholder="${field.placeholder}" data-field="${field.id}">
-                            `;
-                        } else {
-                            fieldHTML += `
-                                <input type="text" class="form-control search-filter" id="${field.id}" placeholder="${field.placeholder}" data-field="${field.id}">
-                            `;
-                        }
-
-                        fieldHTML += `</div>`;
-                        colDiv.innerHTML = fieldHTML;
-                        container.appendChild(colDiv);
-                    });
-
-                    // Add event listeners to filters
-                    document.querySelectorAll('.search-filter').forEach(element => {
-                        element.addEventListener('change', updateActiveFilters);
-                    });
+                    FIELDS_BY_PRODUCT = data.fields_by_product || {};
+                    const products = Object.keys(FIELDS_BY_PRODUCT).sort();
+                    select.innerHTML = '<option value="">-- Choisir un Device Product --</option>' +
+                        products.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
                 })
-                .catch(error => console.error('Error loading fields:', error));
+                .catch(error => {
+                    console.error('Error loading fields by product:', error);
+                });
+            select.addEventListener('change', () => {
+                renderColumnAssistantList(FIELDS_BY_PRODUCT[select.value] || []);
+            });
         }
 
-        // Update active filters display
-        function updateActiveFilters() {
-            const filterContainer = document.getElementById('activeFilters');
-            filterContainer.innerHTML = '';
-
-            const filters = getActiveFilters();
-            if (Object.keys(filters).length === 0) {
-                filterContainer.innerHTML = '<small class="text-muted">No filters applied</small>';
+        function renderColumnAssistantList(columns) {
+            const list = document.getElementById('columnAssistantList');
+            if (!list) return;
+            if (!columns.length) {
+                list.innerHTML = '<div class="text-muted small p-2">Sélectionnez un Device Product pour voir ses colonnes.</div>';
                 return;
             }
-
-            const badge = document.createElement('div');
-            badge.className = 'mt-2';
-
-            Object.entries(filters).forEach(([key, value]) => {
-                if (value) {
-                    const span = document.createElement('span');
-                    span.className = 'filter-badge';
-                    span.innerHTML = `${key}: ${value} <span class="remove" onclick="clearFilter('${key}')">×</span>`;
-                    badge.appendChild(span);
-                }
+            list.innerHTML = columns.map(col =>
+                `<button type="button" class="list-group-item list-group-item-action column-assistant-item" data-column="${escapeHtml(col)}">${escapeHtml(col)}</button>`
+            ).join('');
+            list.querySelectorAll('.column-assistant-item').forEach(btn => {
+                btn.addEventListener('click', () => showAssistantColumnValues(btn.getAttribute('data-column'), btn));
+                btn.addEventListener('dblclick', () => insertAssistantColumnIntoWhere(btn.getAttribute('data-column')));
             });
-
-            filterContainer.appendChild(badge);
         }
 
-        // Get active filters
-        function getActiveFilters() {
-            const filters = {};
-            document.querySelectorAll('.search-filter').forEach(element => {
-                if (element.value) {
-                    const fieldId = element.getAttribute('data-field');
-                    filters[fieldId] = element.value;
-                }
-            });
-            return filters;
+        // Insère le nom de colonne choisi dans la clause WHERE (à la position du curseur),
+        // en préfixant par "AND " si la clause contient déjà du texte avant le curseur.
+        function insertAssistantColumnIntoWhere(column) {
+            const textarea = document.getElementById('sqlWhereClause');
+            if (!textarea) return;
+            const current = textarea.value;
+            const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : current.length;
+            const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : current.length;
+            const before = current.slice(0, start);
+            const insertion = before.trim().length > 0 ? `AND ${column}` : column;
+            textarea.value = before + insertion + current.slice(end);
+            const newPos = start + insertion.length;
+            textarea.focus();
+            textarea.setSelectionRange(newPos, newPos);
+            updateSQLPreview();
         }
 
-        // Clear individual filter
-        function clearFilter(fieldId) {
-            const element = document.getElementById(fieldId);
-            if (element) {
-                element.value = '';
-                updateActiveFilters();
+        // Affiche jusqu'à 3 exemples de valeurs récentes pour la colonne sélectionnée
+        // (clic simple), sans modifier la clause WHERE.
+        function showAssistantColumnValues(column, btnEl) {
+            document.querySelectorAll('.column-assistant-item').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+
+            const samplesEl = document.getElementById('columnAssistantSamples');
+            if (!samplesEl) return;
+            samplesEl.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Chargement...';
+            fetch(`/search/api/column-values?column=${encodeURIComponent(column)}`)
+                .then(response => response.json())
+                .then(data => {
+                    const values = data.values || [];
+                    if (values.length === 0) {
+                        samplesEl.innerHTML = `<strong>${escapeHtml(column)}</strong><div class="text-muted mt-1">Aucune valeur disponible</div>`;
+                        return;
+                    }
+                    samplesEl.innerHTML = `<strong>${escapeHtml(column)}</strong><ul class="mb-0 mt-1">` +
+                        values.map(v => `<li>${escapeHtml(v)}</li>`).join('') + `</ul>`;
+                })
+                .catch(error => {
+                    console.error('Error loading column samples:', error);
+                    samplesEl.innerHTML = `<strong>${escapeHtml(column)}</strong><div class="text-danger mt-1">Erreur lors du chargement des exemples</div>`;
+                });
+        }
+
+        // --- Jauge de progression : extraction (0-50%) puis affichage progressif (50-100%) ---
+        let progressSimTimer = null;
+
+        function setProgress(value, label) {
+            const bar = document.getElementById('searchProgressBar');
+            const percent = document.getElementById('searchProgressPercent');
+            if (!bar) return;
+            const v = Math.max(0, Math.min(100, Math.round(value)));
+            bar.style.width = `${v}%`;
+            bar.setAttribute('aria-valuenow', v);
+            if (percent) percent.textContent = `${v}%`;
+            if (label) document.getElementById('searchProgressLabel').textContent = label;
+        }
+
+        function showSearchProgress() {
+            const container = document.getElementById('searchProgressContainer');
+            const bar = document.getElementById('searchProgressBar');
+            if (!container || !bar) return;
+            container.style.display = 'block';
+            bar.classList.add('progress-bar-striped', 'progress-bar-animated');
+            setProgress(2, "Extraction des données en cours...");
+
+            // Simule la progression de l'extraction côté serveur jusqu'à réception des données (max 50%)
+            let simulated = 2;
+            clearInterval(progressSimTimer);
+            progressSimTimer = setInterval(() => {
+                simulated = Math.min(simulated + Math.random() * 6, 48);
+                setProgress(simulated);
+            }, 200);
+        }
+
+        function switchToRenderingProgress() {
+            clearInterval(progressSimTimer);
+            setProgress(50, "Affichage des résultats en cours...");
+        }
+
+        function hideSearchProgress() {
+            clearInterval(progressSimTimer);
+            const container = document.getElementById('searchProgressContainer');
+            const bar = document.getElementById('searchProgressBar');
+            if (bar) bar.classList.remove('progress-bar-striped', 'progress-bar-animated');
+            setProgress(100, "Terminé");
+            setTimeout(() => { if (container) container.style.display = 'none'; }, 500);
+        }
+
+        // --- Pagination par curseur (keyset) ---
+        // Le serveur ne renvoie plus jamais "tout" le résultat filtré (table de
+        // plusieurs milliards de lignes) : une page à la fois (RESULTS_PAGE_SIZE
+        // lignes), identifiée par le curseur (after_eventtime, after_id) de la
+        // dernière ligne vue. On garde en cache, côté navigateur, le curseur de
+        // chaque page déjà atteinte (searchPageCursors) pour pouvoir revenir en
+        // arrière/re-cliquer un numéro de page sans tout recommencer depuis la
+        // page 1 — mais sans pouvoir sauter vers une page jamais chargée.
+        const RESULTS_PAGE_SIZE = 50;
+        let searchFilters = {};
+        let searchWhereClause = null;
+        let searchPageCursors = [null]; // searchPageCursors[i] = curseur pour charger la page i+1
+        let searchHasMore = false;
+        let searchCurrentPage = 1;
+        // Nombre total de pages (COUNT(*) avec les filtres/clause WHERE), renvoyé par le
+        // serveur uniquement pour la 1ère page d'une recherche, puis mis en cache ici.
+        let searchTotalPages = 1;
+        let currentDetailedRows = []; // page actuellement affichée
+
+        function resetSearchPagination(filters, whereClause) {
+            searchFilters = filters || {};
+            searchWhereClause = whereClause || null;
+            searchPageCursors = [null];
+            searchHasMore = false;
+            searchCurrentPage = 1;
+            searchTotalPages = 1;
+        }
+
+        // Recherche en cours : identifiant envoyé au serveur (permet d'annuler la
+        // requête SQL via pg_cancel_backend, voir cancelSearch()) et contrôleur
+        // permettant d'abandonner le fetch côté navigateur.
+        let currentSearchRequestId = null;
+        let currentSearchAbortController = null;
+
+        function generateRequestId() {
+            if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+            return 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        }
+
+        // Identifiant stable pour la durée de vie de cette page : permet de tuer
+        // côté PostgreSQL (pg_cancel_backend) toutes les requêtes SQL encore en
+        // cours (recherche + export CSV) quand l'utilisateur ferme l'onglet.
+        const pageSessionId = generateRequestId();
+
+        function killRunningQueriesOnPageClose() {
+            // navigator.sendBeacon : seul moyen fiable d'envoyer une requête réseau
+            // à la fermeture de la page (fetch/XHR classiques peuvent être annulés
+            // par le navigateur avant d'avoir atteint le serveur).
+            const payload = new Blob([JSON.stringify({ session_id: pageSessionId })], { type: 'application/json' });
+            navigator.sendBeacon('/search/api/cancel-session', payload);
+        }
+
+        // 'pagehide' : se déclenche à la fermeture de l'onglet/navigation hors de la
+        // page, y compris sur mobile — plus fiable que 'beforeunload'/'unload'.
+        window.addEventListener('pagehide', killRunningQueriesOnPageClose);
+
+        function cancelSearch() {
+            if (!currentSearchRequestId) return;
+            const requestId = currentSearchRequestId;
+
+            // Tue la requête SQL côté serveur (pg_cancel_backend) ; indépendant de
+            // l'abandon du fetch ci-dessous, qui ne fait qu'arrêter d'attendre la
+            // réponse côté navigateur sans interrompre l'exécution en cours côté DB.
+            fetch('/search/api/cancel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ request_id: requestId })
+            }).catch(error => console.error('Error cancelling search:', error));
+
+            if (currentSearchAbortController) {
+                currentSearchAbortController.abort();
             }
         }
 
-        // Execute search
-        function executeSearch() {
-            const filters = getActiveFilters();
-            const whereClause = document.getElementById('sqlWhereClause').value || null;
+        function fetchSearchPage(page) {
+            const cursor = searchPageCursors[page - 1] || {};
+            const requestId = generateRequestId();
+            currentSearchRequestId = requestId;
+            currentSearchAbortController = new AbortController();
 
             const payload = {
-                filters: filters,
-                where_clause: whereClause
+                filters: searchFilters,
+                where_clause: searchWhereClause,
+                after_eventtime: cursor.after_eventtime || null,
+                after_id: cursor.after_id || null,
+                limit: RESULTS_PAGE_SIZE,
+                request_id: requestId,
+                session_id: pageSessionId
             };
+
+            showSearchProgress();
 
             fetch('/search/api/search', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                signal: currentSearchAbortController.signal
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(response => response.json().then(data => ({ status: response.status, data })))
+                .then(({ status, data }) => {
+                    if (status === 499 || data.cancelled) {
+                        throw Object.assign(new Error('Recherche annulée'), { cancelled: true });
+                    }
+                    switchToRenderingProgress();
+                    searchCurrentPage = page;
+                    searchHasMore = !!data.has_more;
+                    if (data.has_more) {
+                        searchPageCursors[page] = { after_eventtime: data.next_after_eventtime, after_id: data.next_after_id };
+                    }
+                    // total_pages n'est renvoyé que pour la 1ère page (COUNT(*) avec les
+                    // filtres/clause WHERE) ; mis en cache pour les pages suivantes.
+                    if (data.total_pages !== undefined) searchTotalPages = data.total_pages;
                     currentResults = data;
                     displayResults(data);
                 })
-                .catch(error => console.error('Error executing search:', error));
+                .catch(error => {
+                    if (error.name === 'AbortError' || error.cancelled) {
+                        console.log('Recherche annulée par l\'utilisateur');
+                    } else {
+                        console.error('Error executing search:', error);
+                    }
+                    hideSearchProgress();
+                })
+                .finally(() => {
+                    currentSearchRequestId = null;
+                    currentSearchAbortController = null;
+                });
+        }
+
+        function goToSearchPage(page) {
+            if (page < 1 || page > searchPageCursors.length) return;
+            fetchSearchPage(page);
+        }
+
+        // Execute search
+        function executeSearch() {
+            const whereClause = document.getElementById('sqlWhereClause').value || null;
+            resetSearchPagination({}, whereClause);
+            fetchSearchPage(1);
         }
 
         // Execute search with custom SQL
@@ -472,26 +845,11 @@
 
         // Add SQL clause from table cell click
         function addSqlCondition(field, value) {
-            if (!field || !value || value === 'N/A' || value === 'Unknown') {
+            if (!field || !value || value === 'N/A' || value === 'Unknown' || !DETAILED_COLUMNS.includes(field)) {
                 return;
             }
 
-            const sqlFieldMap = {
-                timestamp: "COALESCE(eventtime, starttime::timestamp)",
-                source_ip: 'src',
-                destination_ip: 'dst',
-                event_type: "COALESCE(name, deviceeventclassid, 'Unknown')",
-                severity: 'severity',
-                source: "COALESCE(deviceproduct, devicevendor, 'Unknown')",
-                hostname: 'devicehostname',
-                username: 'loginid',
-                action: 'act'
-            };
-            const sqlField = sqlFieldMap[field];
-            if (!sqlField) {
-                return;
-            }
-
+            const sqlField = field === 'eventtime' ? "COALESCE(eventtime, starttime::timestamp)" : field;
             const formattedValue = isNaN(value) ? `'${value.replace(/'/g, "''")}'` : value;
             const clause = `${sqlField} = ${formattedValue}`;
             const textarea = document.getElementById('sqlWhereClause');
@@ -508,6 +866,10 @@
         function displayResults(data) {
             // Update chart
             updateCountByTypeChart(data.count_by_type);
+
+            // Avertissement : agrégat ci-dessus non borné par une date (peut scanner toute la table)
+            const warning = document.getElementById('aggregateUnboundedWarning');
+            if (warning) warning.style.display = data.aggregate_unbounded_warning ? 'block' : 'none';
 
             // Update table
             updateResultsTable(data.detailed_rows);
@@ -559,46 +921,118 @@
             });
         }
 
-        // Update results table
-        function updateResultsTable(rows) {
-            const tbody = document.getElementById('resultsTableBody');
-            tbody.innerHTML = '';
-
-            if (!rows || rows.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">No results found</td></tr>';
-                return;
-            }
-
-            rows.forEach(row => {
-                const tr = document.createElement('tr');
-                const severityClass = `severity-${row.severity.toLowerCase()}`;
-                tr.innerHTML = `
-                    <td data-field="timestamp">${row.timestamp}</td>
-                    <td data-field="source_ip">${row.source_ip}</td>
-                    <td data-field="destination_ip">${row.destination_ip}</td>
-                    <td data-field="event_type">${row.event_type}</td>
-                    <td data-field="severity"><span class="${severityClass}">${row.severity}</span></td>
-                    <td data-field="source">${row.source}</td>
-                    <td data-field="hostname">${row.hostname}</td>
-                    <td data-field="username">${row.username}</td>
-                    <td data-field="action">${row.action}</td>
-                    <td data-field="status">${row.status}</td>
-                `;
-                tr.classList.add('table-clickable');
-                tbody.appendChild(tr);
-
-                tr.querySelectorAll('td').forEach(cell => {
-                    const field = cell.getAttribute('data-field');
-                    cell.addEventListener('click', () => {
-                        addSqlCondition(field, cell.textContent.trim());
-                    });
+        function buildRowElement(row, columns) {
+            const attrs = parseAttributes(row.attributes);
+            const tr = document.createElement('tr');
+            tr.innerHTML = columns.map(col => {
+                if (col.startsWith('attr:')) {
+                    const attrValue = attrs[col.slice(5)];
+                    const value = attrValue === undefined || attrValue === null ? '' : attrValue;
+                    return `<td class="text-break text-muted">${escapeHtml(value)}</td>`;
+                }
+                const value = row[col] === null || row[col] === undefined ? '' : row[col];
+                if (col === 'severity') {
+                    const severityClass = `severity-${String(value || '').toLowerCase()}`;
+                    return `<td data-field="${col}"><span class="${severityClass}">${escapeHtml(value)}</span></td>`;
+                }
+                return `<td data-field="${col}" class="text-break">${escapeHtml(value)}</td>`;
+            }).join('');
+            tr.classList.add('table-clickable');
+            tr.querySelectorAll('td[data-field]').forEach(cell => {
+                const field = cell.getAttribute('data-field');
+                cell.addEventListener('click', () => {
+                    addSqlCondition(field, cell.textContent.trim());
                 });
             });
+            return tr;
+        }
+
+        function updateResultsTable(rows) {
+            currentDetailedRows = rows || [];
+            const columns = buildColumnsForRows(currentDetailedRows);
+            renderResultsTableHead(columns);
+            renderCurrentPage();
+            hideSearchProgress();
+        }
+
+        // Affiche la page courante (déjà la seule page reçue du serveur)
+        function renderCurrentPage() {
+            const tbody = document.getElementById('resultsTableBody');
+            tbody.innerHTML = '';
+            const columns = buildColumnsForRows(currentDetailedRows);
+
+            if (currentDetailedRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${columns.length}" class="text-center text-muted py-4">No results found</td></tr>`;
+            } else {
+                const fragment = document.createDocumentFragment();
+                currentDetailedRows.forEach(row => fragment.appendChild(buildRowElement(row, columns)));
+                tbody.appendChild(fragment);
+            }
+
+            renderResultsPagination();
+        }
+
+        // Construit les contrôles de pagination (Previous / champ de page éditable
+        // avec "/ N" / Next). N (searchTotalPages) est le vrai nombre total de
+        // pages, via COUNT(*) sur le résultat filtré (mêmes filtres/clause WHERE),
+        // calculé côté serveur pour la 1ère page puis mis en cache. La navigation
+        // reste toutefois bornée aux pages déjà atteintes (searchPageCursors) :
+        // la pagination par curseur ne permet pas de sauter vers une page jamais
+        // chargée séquentiellement.
+        function renderResultsPagination() {
+            const pagination = document.getElementById('resultsPagination');
+            if (!pagination) return;
+            pagination.innerHTML = '';
+
+            const reachedPages = searchPageCursors.length;
+            const totalPages = searchTotalPages;
+            const currentPage = searchCurrentPage;
+
+            const prevLi = document.createElement('li');
+            prevLi.className = 'page-item ' + (currentPage <= 1 ? 'disabled' : '');
+            prevLi.innerHTML = `<a class="page-link" href="#" tabindex="-1">Previous</a>`;
+            prevLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage > 1) goToSearchPage(currentPage - 1); });
+            pagination.appendChild(prevLi);
+
+            // Numéro de page en cours modifiable (saisie + Entrée) ; "/ N" affiche
+            // le vrai total de pages (COUNT(*)).
+            const pageLi = document.createElement('li');
+            pageLi.className = 'page-item d-flex align-items-center px-2';
+            pageLi.style.gap = '0.35rem';
+            pageLi.innerHTML = `
+                <input type="number" id="resultsPaginationPageInput" class="form-control form-control-sm text-center"
+                       style="width: 64px;" min="1" max="${totalPages}" value="${currentPage}">
+                <span class="text-muted">/ ${totalPages}</span>
+            `;
+            pagination.appendChild(pageLi);
+
+            const pageInput = pageLi.querySelector('#resultsPaginationPageInput');
+            const goToTypedPage = () => {
+                const requested = parseInt(pageInput.value, 10);
+                if (Number.isNaN(requested) || requested < 1 || requested > searchPageCursors.length) {
+                    pageInput.value = currentPage;
+                    return;
+                }
+                if (requested !== currentPage) goToSearchPage(requested);
+            };
+            pageInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goToTypedPage(); } });
+            pageInput.addEventListener('blur', goToTypedPage);
+
+            const canGoNext = currentPage < reachedPages || searchHasMore;
+            const nextLi = document.createElement('li');
+            nextLi.className = 'page-item ' + (canGoNext ? '' : 'disabled');
+            nextLi.innerHTML = `<a class="page-link" href="#">Next</a>`;
+            nextLi.addEventListener('click', (e) => { e.preventDefault(); if (canGoNext) goToSearchPage(currentPage + 1); });
+            pagination.appendChild(nextLi);
         }
 
         // Update statistics
         function updateStatistics(data) {
-            const totalEvents = data.detailed_rows ? data.detailed_rows.length : 0;
+            // data.detailed_rows ne contient que la page courante (pagination par
+            // curseur) : total events réutilise l'agrégat count_by_type, calculé
+            // côté serveur sur tout le résultat filtré (top 100 types) — c'est la
+            // seule statistique encore "globale" disponible sans requête supplémentaire.
+            const totalEvents = Object.values(data.count_by_type || {}).reduce((sum, v) => sum + v, 0);
             const eventTypesCount = Object.keys(data.count_by_type).length;
 
             document.getElementById('totalEvents').textContent = totalEvents;
@@ -617,20 +1051,69 @@
 
             // Time range
             if (data.detailed_rows && data.detailed_rows.length > 0) {
-                const timestamps = data.detailed_rows.map(row => row.timestamp).sort();
-                document.getElementById('timeRange').textContent = `${timestamps[0]} to ${timestamps[timestamps.length - 1]}`;
+                const timestamps = data.detailed_rows.map(row => row.eventtime).filter(Boolean).sort();
+                if (timestamps.length > 0) {
+                    document.getElementById('timeRange').textContent = `${timestamps[0]} to ${timestamps[timestamps.length - 1]}`;
+                }
             }
         }
 
-        // Load sample results on page load
+        // Load sample results on page load (résultat fixe, non paginé)
         function loadSampleResults() {
+            resetSearchPagination({}, null);
+            showSearchProgress();
             fetch('/search/api/sample-results')
                 .then(response => response.json())
                 .then(data => {
+                    switchToRenderingProgress();
                     currentResults = data;
                     displayResults(data);
                 })
-                .catch(error => console.error('Error loading sample results:', error));
+                .catch(error => {
+                    console.error('Error loading sample results:', error);
+                    hideSearchProgress();
+                });
+        }
+
+        // Export en CSV de TOUTES les lignes correspondant au filtre/clause WHERE
+        // actuel (pas seulement la page affichée) : le serveur streame le résultat
+        // depuis la base (curseur serveur), donc ça reste possible même si le
+        // résultat filtré contient des millions de lignes.
+        function exportToCSV() {
+            const exportBtn = document.querySelector('button[onclick="exportToCSV()"]');
+            if (exportBtn) exportBtn.disabled = true;
+
+            fetch('/search/api/export-logs-csv', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    filters: searchFilters,
+                    where_clause: searchWhereClause,
+                    request_id: generateRequestId(),
+                    session_id: pageSessionId
+                })
+            })
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.blob();
+                })
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `siem_export_${new Date().toISOString().slice(0,10)}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                })
+                .catch(error => {
+                    console.error('Error exporting CSV:', error);
+                    alert("Erreur lors de l'export CSV");
+                })
+                .finally(() => {
+                    if (exportBtn) exportBtn.disabled = false;
+                });
         }
 
         // Monitor WHERE clause changes for preview

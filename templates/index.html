@@ -7,50 +7,118 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        /* GitHub-style Typography */
-        h1 { font-size: 28px; font-weight: 600; line-height: 1.2; }
-        h2 { font-size: 24px; font-weight: 600; line-height: 1.2; }
-        h3 { font-size: 20px; font-weight: 600; line-height: 1.2; }
-        h4 { font-size: 16px; font-weight: 600; line-height: 1.2; }
-        h5, h6 { font-size: 14px; font-weight: 600; line-height: 1.2; }
-        body, p { font-size: 16px; font-weight: 400; line-height: 1.5; }
-        small, .text-sm { font-size: 12px; font-weight: 400; line-height: 1.4; }
-        
+        /* SIEM-style Typography : police compacte façon Splunk / QRadar / ArcSight */
+        h1 { font-size: 18px; font-weight: 600; line-height: 1.2; }
+        h2 { font-size: 16px; font-weight: 600; line-height: 1.2; }
+        h3 { font-size: 15px; font-weight: 600; line-height: 1.2; }
+        h4 { font-size: 13px; font-weight: 600; line-height: 1.2; }
+        h5, h6 { font-size: 12px; font-weight: 600; line-height: 1.2; }
+        body, p { font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+        small, .text-sm { font-size: 11px; font-weight: 400; line-height: 1.4; }
+
+        /* Palette sombre type console SIEM */
+        :root {
+            --siem-bg: #1a1d21;
+            --siem-bg-panel: #22262b;
+            --siem-bg-panel-alt: #262b31;
+            --siem-border: #383d44;
+            --siem-text: #e6e8ea;
+            --siem-text-muted: #9aa0a6;
+        }
+
+        body {
+            background-color: var(--siem-bg);
+            color: var(--siem-text);
+        }
+
+        a { color: #6fb3ff; }
+
         .card {
             transition: transform 0.2s;
-            border: none;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid var(--siem-border);
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
         }
         .card:hover {
             transform: translateY(-2px);
         }
         .card-header h5 {
-            font-size: 18px;
+            font-size: 13px;
             font-weight: 600;
             margin-bottom: 0;
         }
         .card-title {
-            font-size: 18px;
+            font-size: 13px;
             font-weight: 600;
         }
         .badge {
-            font-size: 12px;
+            font-size: 10.5px;
             font-weight: 500;
         }
         .table {
-            font-size: 14px;
+            font-size: 11.5px;
+            color: var(--siem-text);
         }
         .table thead {
             font-weight: 600;
-            font-size: 13px;
+            font-size: 11px;
+        }
+        .table > :not(caption) > * > * {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            box-shadow: none;
+        }
+        .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+        }
+        .table-hover > tbody > tr:hover > * {
+            background-color: #2f3640;
+            color: var(--siem-text);
         }
         .navbar-brand {
-            font-size: 20px;
+            font-size: 15px;
             font-weight: 600;
         }
+        .navbar-text {
+            font-size: 11.5px;
+        }
         .nav-link {
-            font-size: 14px;
+            font-size: 11.5px;
             font-weight: 500;
+        }
+        .form-control, .form-select {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: #6fb3ff;
+            box-shadow: 0 0 0 0.2rem rgba(111,179,255,0.25);
+        }
+        .form-label {
+            font-size: 11px;
+            color: var(--siem-text-muted);
+        }
+        .pagination .page-link {
+            background-color: var(--siem-bg-panel-alt);
+            color: var(--siem-text);
+            border-color: var(--siem-border);
+            font-size: 11.5px;
+        }
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+        .pagination .page-item.disabled .page-link {
+            background-color: var(--siem-bg-panel);
+            color: var(--siem-text-muted);
         }
         .severity-critical { color: #dc3545; }
         .severity-high { color: #fd7e14; }
@@ -78,9 +146,25 @@
             overflow-y: auto;
         }
 
+        /* Scrollbars sombres (Chromium + Firefox) pour rester cohérent avec le thème SIEM */
+        .table-responsive, .table-scrollable {
+            scrollbar-color: var(--siem-border) var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar, .table-scrollable::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-responsive::-webkit-scrollbar-track, .table-scrollable::-webkit-scrollbar-track {
+            background: var(--siem-bg-panel);
+        }
+        .table-responsive::-webkit-scrollbar-thumb, .table-scrollable::-webkit-scrollbar-thumb {
+            background-color: var(--siem-border);
+            border-radius: 4px;
+        }
+
         /* Section 4: colonnes plus larges, police plus petite pour les valeurs */
         .detailed-events-table {
-            font-size: 0.78rem;
+            font-size: 10.5px;
         }
         .detailed-events-table th,
         .detailed-events-table td {
@@ -88,7 +172,7 @@
         }
     </style>
 </head>
-<body class="bg-light">
+<body>
     <nav class="navbar navbar-dark bg-dark">
         <div class="container-fluid">
             <a class="navbar-brand" href="#">
@@ -103,22 +187,32 @@
     </nav>
 
     <div class="container-fluid mt-3">
-        <ul class="nav nav-tabs mb-4" role="tablist" style="border-bottom: 2px solid #dee2e6;">
+        <ul class="nav nav-tabs mb-4" role="tablist" style="border-bottom: 2px solid var(--siem-border);">
             <li class="nav-item" role="presentation">
-                <a class="nav-link active" href="#" style="color: #0d6efd; border-bottom: 3px solid #0d6efd; cursor: default;">
+                <a class="nav-link active" href="#" style="color: #6fb3ff; background-color: transparent; border-bottom: 3px solid #6fb3ff; cursor: default;">
                     <i class="fas fa-chart-pie me-2"></i>Dashboard
                 </a>
             </li>
             <li class="nav-item" role="presentation">
-                <a class="nav-link" href="/search" style="color: #495057; border: none;">
+                <a class="nav-link" href="/search" style="color: var(--siem-text-muted); border: none;">
                     <i class="fas fa-search me-2"></i>Search & Time Selection
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="/search/temporaire" style="color: var(--siem-text-muted); border: none;">
+                    <i class="fas fa-flask me-2"></i>Temporaire
                 </a>
             </li>
         </ul>
 
         <div class="card mb-4">
             <div class="card-body py-2">
-                <form method="GET" action="/" class="row gx-2 gy-2 align-items-end" style="font-size: 0.78rem;">
+                {% if filters.date_range_error %}
+                <div class="alert alert-danger py-2 mb-2" style="font-size: 0.8rem;">
+                    <i class="fas fa-exclamation-triangle me-2"></i>{{ filters.date_range_error }}
+                </div>
+                {% endif %}
+                <form method="GET" action="/" id="dateFilterForm" class="row gx-2 gy-2 align-items-end" style="font-size: 0.78rem;">
                     <div class="col-auto">
                         <label class="form-label mb-0">Date début</label>
                         <input type="date" name="date_from" class="form-control form-control-sm" style="font-size: 0.78rem;" value="{{ filters.date_from }}">
@@ -140,42 +234,6 @@
                         <select name="time_to" class="form-select form-select-sm" style="font-size: 0.78rem;">
                             {% for h in range(24) %}
                             <option value="{{ '%02d:00' % h }}" {% if filters.time_to == '%02d:00' % h %}selected{% endif %}>{{ '%02d:00' % h }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-auto">
-                        <label class="form-label mb-0">Vendor</label>
-                        <select name="devicevendor" class="form-select form-select-sm" style="font-size: 0.78rem;">
-                            <option value="">Tous</option>
-                            {% for v in filter_options.devicevendor %}
-                            <option value="{{ v }}" {% if filters.devicevendor == v %}selected{% endif %}>{{ v }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-auto">
-                        <label class="form-label mb-0">Produit</label>
-                        <select name="deviceproduct" class="form-select form-select-sm" style="font-size: 0.78rem;">
-                            <option value="">Tous</option>
-                            {% for v in filter_options.deviceproduct %}
-                            <option value="{{ v }}" {% if filters.deviceproduct == v %}selected{% endif %}>{{ v }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-auto">
-                        <label class="form-label mb-0">Hostname</label>
-                        <select name="devicehostname" class="form-select form-select-sm" style="font-size: 0.78rem;">
-                            <option value="">Tous</option>
-                            {% for v in filter_options.devicehostname %}
-                            <option value="{{ v }}" {% if filters.devicehostname == v %}selected{% endif %}>{{ v }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-auto">
-                        <label class="form-label mb-0">Sévérité</label>
-                        <select name="severity" class="form-select form-select-sm" style="font-size: 0.78rem;">
-                            <option value="">Toutes</option>
-                            {% for v in filter_options.severity %}
-                            <option value="{{ v }}" {% if filters.severity == v %}selected{% endif %}>{{ v }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -231,32 +289,6 @@
             </div>
 
         <div class="row">
-            <div class="col-md-6 mb-4">
-                <div class="card h-100">
-                    <div class="card-header bg-success text-white">
-                        <h5 class="card-title mb-0">
-                            <i class="fas fa-tags me-2"></i>
-                            Section 3: Events per type
-                        </h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="chart-container">
-                            <canvas id="eventsPerTypeChart"></canvas>
-                        </div>
-                        <div class="mt-3">
-                            <ul class="list-group list-group-flush" id="eventsPerTypeList">
-                                {% for type_name, count in data.events_per_type.items() %}
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    {{ type_name }}
-                                    <span class="badge bg-success rounded-pill">{{ count }}</span>
-                                </li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div class="col-md-6 mb-4">
                 <div class="card h-100">
                     <div class="card-header bg-warning text-white">
@@ -365,6 +397,27 @@
         updateTimestamp();
         setInterval(updateTimestamp, 60000);
 
+        // Validation côté client : empêche la soumission si l'intervalle dépasse 7 jours
+        const dateFilterForm = document.getElementById('dateFilterForm');
+        if (dateFilterForm) {
+            dateFilterForm.addEventListener('submit', (e) => {
+                const dateFrom = dateFilterForm.querySelector('[name="date_from"]').value;
+                const timeFrom = dateFilterForm.querySelector('[name="time_from"]').value;
+                const dateTo = dateFilterForm.querySelector('[name="date_to"]').value;
+                const timeTo = dateFilterForm.querySelector('[name="time_to"]').value;
+                if (!dateFrom || !dateTo) return;
+
+                const start = new Date(`${dateFrom}T${timeFrom || '00:00'}`);
+                const end = new Date(`${dateTo}T${timeTo || '00:00'}`);
+                const maxRangeMs = 7 * 24 * 60 * 60 * 1000;
+
+                if (end - start > maxRangeMs) {
+                    e.preventDefault();
+                    alert('La période sélectionnée dépasse 7 jours. Veuillez choisir un intervalle de 7 jours maximum.');
+                }
+            });
+        }
+
         // Charts Options de base
         const chartOptions = {
             responsive: true,
@@ -377,8 +430,6 @@
         // Récupération des données injectées par Flask
         // Important : events_per_source_raw doit être une liste d'objets : [{eventtime: "...", source: "...", count: X}, ...]
         const eventsPerSourceRaw = {{ events_per_source_raw | safe }};
-        const eventsPerTypeLabels = {{ events_per_type_labels | safe }};
-        const eventsPerTypeValues = {{ events_per_type_values | safe }};
         const eventsPerSeverityLabels = {{ events_per_severity_labels | safe }};
         const eventsPerSeverityValues = {{ events_per_severity_values | safe }};
 
@@ -467,21 +518,6 @@
 
 
         // --- AUTRES GRAPHIKES (Inchangés) ---
-        // Events per type chart
-        const eventsPerTypeCtx = document.getElementById('eventsPerTypeChart').getContext('2d');
-        new Chart(eventsPerTypeCtx, {
-            type: 'bar',
-            data: {
-                labels: eventsPerTypeLabels,
-                datasets: [{
-                    label: 'Events',
-                    data: eventsPerTypeValues,
-                    backgroundColor: '#28a745'
-                }]
-            },
-            options: chartOptions
-        });
-
         // Events per severity chart
         const eventsPerSeverityColors = ['#dc3545', '#fd7e14', '#ffc107', '#28a745', '#17a2b8'];
         const eventsPerSeverityCtx = document.getElementById('eventsPerSeverityChart').getContext('2d');
@@ -562,21 +598,30 @@
             });
         }
 
-        function renderPagination(total, currentPage) {
+        // Pagination par curseur (keyset) : table de plusieurs milliards de
+        // lignes, OFFSET/COUNT(*) coûteraient O(n) à chaque page. detailedPageCursors[i]
+        // = curseur (after_eventtime, after_id) pour charger la page i+1 ; on ne peut
+        // pas sauter vers une page jamais chargée, seulement Previous/Next/numéros déjà atteints.
+        let detailedPageCursors = [null];
+        let detailedHasMore = false;
+        let detailedCurrentPage = 1;
+
+        function renderPagination() {
             detailedPagination.innerHTML = '';
-            const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            const reachedPages = detailedPageCursors.length;
+            const currentPage = detailedCurrentPage;
 
             // Previous
             const prevLi = document.createElement('li');
             prevLi.className = 'page-item ' + (currentPage <= 1 ? 'disabled' : '');
             prevLi.innerHTML = `<a class="page-link" href="#" tabindex="-1">Previous</a>`;
-            prevLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage>1) fetchDetailedEvents(currentPage-1); });
+            prevLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage > 1) fetchDetailedEvents(currentPage - 1); });
             detailedPagination.appendChild(prevLi);
 
             // Pages (limit display to around current +-3)
             const range = 3;
             const start = Math.max(1, currentPage - range);
-            const end = Math.min(totalPages, currentPage + range);
+            const end = Math.min(reachedPages, currentPage + range);
             for (let p = start; p <= end; p++) {
                 const li = document.createElement('li');
                 li.className = 'page-item ' + (p === currentPage ? 'active' : '');
@@ -586,22 +631,34 @@
             }
 
             // Next
+            const canGoNext = currentPage < reachedPages || detailedHasMore;
             const nextLi = document.createElement('li');
-            nextLi.className = 'page-item ' + (currentPage >= totalPages ? 'disabled' : '');
+            nextLi.className = 'page-item ' + (canGoNext ? '' : 'disabled');
             nextLi.innerHTML = `<a class="page-link" href="#">Next</a>`;
-            nextLi.addEventListener('click', (e) => { e.preventDefault(); if (currentPage<totalPages) fetchDetailedEvents(currentPage+1); });
+            nextLi.addEventListener('click', (e) => { e.preventDefault(); if (canGoNext) fetchDetailedEvents(currentPage + 1); });
             detailedPagination.appendChild(nextLi);
         }
 
         const activeFilters = {{ filters | tojson }};
 
-        function fetchDetailedEvents(page=1) {
-            const params = new URLSearchParams({ page, page_size: PAGE_SIZE, ...activeFilters });
+        function fetchDetailedEvents(page = 1) {
+            const cursor = detailedPageCursors[page - 1] || {};
+            const params = new URLSearchParams({
+                page_size: PAGE_SIZE,
+                ...(cursor.after_eventtime ? { after_eventtime: cursor.after_eventtime } : {}),
+                ...(cursor.after_id !== undefined && cursor.after_id !== null ? { after_id: cursor.after_id } : {}),
+                ...activeFilters
+            });
             fetch(`/api/detailed-events?${params.toString()}`)
                 .then(r => r.json())
                 .then(data => {
+                    detailedCurrentPage = page;
+                    detailedHasMore = !!data.has_more;
+                    if (data.has_more) {
+                        detailedPageCursors[page] = { after_eventtime: data.next_after_eventtime, after_id: data.next_after_id };
+                    }
                     renderRows(data.rows || []);
-                    renderPagination(data.total || 0, data.page || 1);
+                    renderPagination();
                 })
                 .catch(err => {
                     console.error('Erreur fetching detailed events', err);
@@ -616,6 +673,8 @@
                 showBtn.addEventListener('click', () => {
                     showBtn.disabled = true;
                     showBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Chargement...';
+                    detailedPageCursors = [null];
+                    detailedHasMore = false;
                     fetchDetailedEvents(1);
                     showBtn.disabled = false;
                     showBtn.innerHTML = '<i class="fas fa-eye me-1"></i>Afficher';

@@ -1,0 +1,33 @@
+-- Index requis pour la pagination par curseur (keyset) sur siem.p_c_data_all.
+--
+-- La recherche avancée (search/search_data.py::execute_search) et la liste
+-- détaillée du dashboard (data/sample_data.py::get_detailed_events) trient
+-- désormais par (eventtime DESC, id DESC) et filtrent par
+-- "(eventtime, id) < (%s, %s)" plutôt que d'utiliser OFFSET. Sans index sur
+-- ces deux colonnes, ce tri/filtre dégénère en tri complet de la table à
+-- chaque requête — catastrophique sur une table de plusieurs milliards de
+-- lignes.
+--
+-- À exécuter MANUELLEMENT sur la base de production (cette migration n'est
+-- appliquée par aucun script du dépôt) :
+--
+--   psql -h <host> -U <user> -d <dbname> -f migrations/0001_p_c_data_all_keyset_index.sql
+--
+-- CONCURRENTLY évite de verrouer les écritures pendant la création, mais :
+--   - ne peut pas s'exécuter à l'intérieur d'une transaction (psql en
+--     autocommit, donc une connexion directe convient) ;
+--   - peut prendre un temps significatif sur une table de cette taille ;
+--   - vérifier ensuite via `\d siem.p_c_data_all` que l'index est bien
+--     "VALID" (une création CONCURRENTLY interrompue laisse un index INVALID,
+--     à recréer).
+--
+-- Vérification après création (le plan d'exécution doit utiliser un
+-- "Index Scan"/"Index Only Scan" sur ce nouvel index, pas un "Seq Scan" suivi
+-- d'un "Sort") :
+--
+--   EXPLAIN (ANALYZE, BUFFERS)
+--   SELECT id, eventtime FROM siem."p_c_data_all"
+--   ORDER BY eventtime DESC, id DESC LIMIT 50;
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_p_c_data_all_eventtime_id
+  ON siem.p_c_data_all (eventtime DESC, id DESC);

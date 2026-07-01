@@ -11,6 +11,9 @@ __pycache__/
 .license
 venv/
 .env.*
+# Certificats/clés TLS : machine-spécifiques, jamais embarqués dans l'image
+# (montés en volume au lancement du conteneur en production)
+certs/
 build/
 dist/
 *.egg-info
